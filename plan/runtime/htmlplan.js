@@ -564,7 +564,7 @@ function writeAnswers(ans) {
     else c.value = v ?? '';
   });
 }
-const labelOf = (input) => { const l = input.closest('label'); if (!l) return input.value; const c = l.cloneNode(true); c.querySelectorAll('small, .sug, input, pre, doc-code, code-block').forEach((x) => x.remove()); return c.textContent.trim().replace(/\s+/g, ' '); };
+const labelOf = (input) => { const l = input.closest('label'); if (!l) return input.value; const c = l.cloneNode(true); c.querySelectorAll('small, .sug, .adds, input, pre, doc-code, code-block').forEach((x) => x.remove()); return c.textContent.trim().replace(/\s+/g, ' '); };
 function optionLabel(name, value) { const i = $(`doc-ask input[name="${CSS.escape(name)}"][value="${CSS.escape(value)}"]`); return i ? labelOf(i) : value; }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -690,6 +690,29 @@ function refreshChrome() {
 }
 function onFormChange() { const ans = readAnswers(); applyIfs(ans); $$('doc-ask input[data-play]:checked').forEach((inp) => { if (ownAnswer(inp.closest('doc-ask'), ans)) return; const grp = inp.name || inp.dataset.play; if (lastPlay[grp] === inp.dataset.play) return; lastPlay[grp] = inp.dataset.play; const [mname, tname] = inp.dataset.play.split(/[.:\/]/); const mc = machines[mname] || Object.values(machines)[0]; if (mc) mc.play(tname || mname); }); $$('doc-ask input[type=range]').forEach((r) => { const o = r.parentElement.querySelector('output'); if (o) o.value = r.value; }); save(); }
 
+// The words a reader must take in to decide: the header, level-1 and level-2 claims with their
+// prose, notes and case tables, aux claims, and every decision. Code, calls, schemas, mocks and
+// level-3 claims hold build detail and stay out. pack.mjs counts the same parts for its budget.
+function deciderWords() {
+  const parts = []; const take = (el) => { if (el) parts.push(el.textContent); };
+  $$('body > header h1, body > header .dek, body > header .plan-subtitle, body > header doc-note').forEach(take);
+  $$('doc-claim').forEach((c) => {
+    if ((+c.dataset.l || 1) > 2 && !c.hasAttribute('aux')) return;
+    take(c.querySelector(':scope > .pl-row > .pl-claim'));
+    $$(':scope > .pl-body > p, :scope > .pl-body > ul, :scope > .pl-body > doc-note, :scope > .pl-body > doc-cases', c).forEach(take);
+  });
+  $$('doc-ask').forEach((a) => { const c = a.cloneNode(true); c.querySelectorAll('textarea, input, .own-answer').forEach((x) => x.remove()); parts.push(c.textContent); });
+  return parts.join(' ').split(/\s+/).filter(Boolean).length;
+}
+function readingMeter() {
+  const words = deciderWords(); const fill = h('i'); const pct = h('span', { class: 'pct' }, '00%');
+  const meter = h('div', { class: 'nw-meter' }, h('div', { class: 'nw-progress' }, h('div', { class: 'bar' }, fill), pct),
+    h('div', { class: 'nw-read', title: `${words} words to read before deciding` }, `${Math.max(1, Math.round(words / 230))} min read`));
+  const main = $('main') || document.body;
+  const update = () => { const r = main.getBoundingClientRect(); const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))); fill.style.width = p * 100 + '%'; pct.textContent = String(Math.round(p * 100)).padStart(2, '0') + '%'; };
+  addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
+  return meter;
+}
 function buildToc() {
   const items = []; let sec = 0;
   $$('h2, h3, doc-ask, doc-plan > doc-claim').forEach((el) => {
@@ -700,8 +723,10 @@ function buildToc() {
     else { if (!el.id) el.id = 'ask-' + (items.length + 1); const q = el.querySelector(':scope > p, :scope > h3, :scope > h4')?.textContent.trim() || el.id; items.push({ el, cls: 'ask', text: words(q, 7) }); }
   });
   if (items.filter((i) => i.cls !== 'h3').length < 3) return null;
-  const mk = () => h('nav', { class: 'nw-toc' }, h('div', { class: 'ttl' }, 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => closeSheet() }, it.text)));
+  const plan = $('doc-plan');
+  const mk = () => h('nav', { class: 'nw-toc' }, h('div', { class: 'ttl' }, plan ? 'Tree' : 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => closeSheet() }, it.text)));
   const rail = mk(); rail.classList.add('rail'); document.body.append(rail); document.body.classList.add('has-toc');
+  if (plan) rail.append(readingMeter());
   const links = new Map($$('a', rail).map((a) => [a.getAttribute('href').slice(1), a]));
   const io = new IntersectionObserver((ents) => { ents.forEach((en) => { if (en.isIntersecting) { $$('a.on', rail).forEach((a) => a.classList.remove('on')); links.get(en.target.id)?.classList.add('on'); } }); }, { rootMargin: '0px 0px -70% 0px' });
   items.forEach((it) => io.observe(it.el));
@@ -1314,13 +1339,19 @@ define('doc-changes', (el) => {
 /* ── doc-ask ──────────────────────────────────────── */
 define('doc-ask', (el) => {
   if (el.getAttribute('q') && !el.querySelector(':scope > p')) el.prepend(h('p', null, el.getAttribute('q')));
-  $$('label', el).forEach((lab) => { const inp = lab.querySelector(':scope > input[type=radio], :scope > input[type=checkbox]'); if (!inp) return; const span = h('span'); [...lab.childNodes].forEach((n) => { if (n !== inp) span.append(n); }); lab.append(span); if (inp.checked && !el.hasAttribute('neutral')) { const first = span.querySelector('small'); const tag = h('span', { class: 'sug' }, 'Suggested'); first ? span.insertBefore(tag, first) : span.append(tag); } });
+  const inPlan = !!el.closest('doc-plan');
+  $$('label', el).forEach((lab) => { const inp = lab.querySelector(':scope > input[type=radio], :scope > input[type=checkbox]'); if (!inp) return; const span = h('span'); [...lab.childNodes].forEach((n) => { if (n !== inp) span.append(n); }); lab.append(span); if (inp.checked && !el.hasAttribute('neutral')) { const first = span.querySelector('small'); const tag = h('span', { class: 'sug' }, inPlan ? 'Recommended' : 'Suggested'); first ? span.insertBefore(tag, first) : span.append(tag); }
+    // adds="Migration; API field": what picking this option adds to the build, as chips
+    const adds = (lab.getAttribute('adds') || '').split(';').map((a) => a.trim()).filter(Boolean); if (adds.length) span.append(h('span', { class: 'adds' }, adds.map((a) => h('i', null, a)))); });
   $$('input[type=range]', el).forEach((r) => { if (r.parentElement.classList.contains('range-row')) return; const row = h('div', { class: 'range-row' }); r.replaceWith(row); row.append(h('span', null, r.min || '0'), r, h('span', null, r.max || '100'), h('output', null, r.value)); });
   $$('ol.rank', el).forEach((ol) => { let drag = null; $$(':scope > li', ol).forEach((li) => { li.draggable = true; if (!li.dataset.value) li.dataset.value = li.textContent.trim(); li.append(h('button', { title: 'up', onclick: (e) => { e.preventDefault(); li.previousElementSibling && ol.insertBefore(li, li.previousElementSibling); onFormChange(); } }, '↑'), h('button', { title: 'down', onclick: (e) => { e.preventDefault(); li.nextElementSibling && ol.insertBefore(li.nextElementSibling, li); onFormChange(); } }, '↓'), h('span', { class: 'grip' }, '⋮⋮'));
     li.addEventListener('dragstart', () => { drag = li; li.classList.add('dragging'); }); li.addEventListener('dragend', () => { li.classList.remove('dragging'); drag = null; onFormChange(); }); li.addEventListener('dragover', (e) => { e.preventDefault(); if (!drag || drag === li) return; const r = li.getBoundingClientRect(); ol.insertBefore(drag, (e.clientY - r.top) > r.height / 2 ? li.nextSibling : li); }); }); });
   setupOwnAnswer(el);
   el.addEventListener('input', onFormChange); el.addEventListener('change', onFormChange);
 });
+
+/* ── doc-cases: behaviour that changes, one dated example per row (Situation · Example · Today · Planned) ── */
+define('doc-cases', (el) => { const cap = el.getAttribute('caption'); if (cap && !el.querySelector(':scope > .fig-cap')) el.append(h('div', { class: 'fig-cap' }, cap)); });
 
 /* ── generic: [data-ref] outside mocks, tables ── */
 function upgradeWithin(root) { $$('doc-code, doc-flow, doc-seq, doc-schema, doc-tree, doc-calls, doc-mock, doc-shot, doc-quote', root).forEach((el) => { const d = defs.find(([t]) => t === el.tagName.toLowerCase()); if (d && !el._nw) { el._nw = true; d[1](el); } }); }

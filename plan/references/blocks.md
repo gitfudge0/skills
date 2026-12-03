@@ -4,7 +4,7 @@ Every block's **source text goes in `<script type="text/plain">…</script>` as 
 
 One convention runs through the line-based blocks: start a line with **`+`** for added or proposed, **`-`** for removed, **`~`** for changed.
 
-The canonical runtime supplies the compact dark/gold document UI and a top-right theme toggle. No local skin or toggle script is needed. Dark is the default; explicit `data-theme="light"` / `"dark"` is honored unless the reader has a saved `htmlplan-theme` choice. Print forces the light palette and hides controls. Mock-specific app styling stays scoped to the mock.
+The canonical runtime supplies the document UI and a top-right theme toggle. Every claim tree (plans, reviews, reports, decision rooms, gap and test reports) renders as a short brief: warm near-black paper with a clay accent, sans text with mono labels, square hairline panels, a 700px column, a Tree rail with reading progress and the decision path's read time, and a response dock along the bottom. Pages without a `doc-plan` keep the compact default. Print uses the light palette. No local skin or toggle script is needed. Dark is the default; explicit `data-theme="light"` / `"dark"` is honored unless the reader has a saved `htmlplan-theme` choice. Print forces the light palette and hides controls. Mock-specific app styling stays scoped to the mock.
 
 Everything the reader can see is a comment target: claims, code lines, call rows, arrows, `data-ref` elements in mockups, quotes, notes, list items. You write nothing for that.
 
@@ -12,6 +12,7 @@ Everything the reader can see is a comment target: claims, code lines, call rows
 
 | Attribute | On | Does |
 |---|---|---|
+| `size="small"`, `"bounded"` or `"architectural"` | `doc-plan` | marks the tree as a plan: it sets the reading budget of the decision path (about 2, 5 or 8 minutes) and turns on the plan checks. pack.mjs reports the path's read time and warns over budget. Review and report trees leave it off |
 | `open="0…3"` or `open="needs"` | `doc-plan` | how far the tree starts open. Default `0`: every claim closed, so the page starts as the list of level-1 claims. Leave it at the default. `needs` opens only the paths to decisions |
 | `aux="shared"` / `aux="scope"` | `doc-claim` | the two unnumbered last branches |
 | `at="path:line"` | level-3 `doc-claim` | a tap on the call row with the same `@ path:line` opens this claim. With no `<p>`, the file name becomes the claim |
@@ -162,20 +163,41 @@ export async function assertUnderLimit(userId: string) {
 ```html
 <doc-ask id="retry">
   <p>Should a failed send retry on its own?</p>
-  <label><input type="radio" name="retry" value="3" checked> Yes, 3 times, 5 minutes apart</label>
-  <label><input type="radio" name="retry" value="no"> No <small>the user presses “Try again”</small></label>
+  <p class="why">Today a failed send waits for the user. A provider outage at night fails every scheduled message.</p>
+  <label adds="Retry job; Backoff setting"><input type="radio" name="retry" value="3" checked> Yes, 3 times, 5 minutes apart <small>Most outages clear before the third try.</small></label>
+  <label adds="No extra work"><input type="radio" name="retry" value="no"> No <small>the user presses “Try again”</small></label>
 </doc-ask>
 <div data-if="retry=no"><doc-note tone="warn">Then claim 4 fires on the first failure.</doc-note></div>
 ```
 
 - It is a form. Radios pick one; checkboxes with one `name` pick several; `<textarea name>` and `<input type=text name>` take text; `<input type=range name min max value>` is a scale; `<ol class="rank" data-name="x"><li data-value="a">` is drag to rank. `<div class="opts-row">` lays short options side by side.
 - The first `<p>` is the question, 15 words at most.
-- **`checked` is your recommendation.** It gets a “suggested” tag, and “I changed nothing” is then a full answer. Never leave a radio group without one.
+- In a plan, the second `<p class="why">` is the context, one or two sentences: what happens today and what is at stake. The reader should not have to ask around before answering. pack warns when it is missing.
+- Each option names its consequence in `<small>` (about 12 words) and, with `adds="A; B"`, what picking it adds to the build. The runtime draws `adds` as chips.
+- **`checked` is your recommendation.** It gets a “Recommended” tag in a plan (“Suggested” elsewhere), and “I changed nothing” is then a full answer. Never leave a radio group without one.
 - Control names must be unique on the page.
 - The runtime appends a final labelled **Your own answer** textarea for radio, checkbox, select, range and rank decisions. Its stable name starts with `<ask-id>.answer`, with a suffix only to avoid an existing control name. Text-only decisions get no duplicate field. To supply your own final control, mark it `data-own-answer`; ordinary notes are not alternate answers.
 - Nonblank own text wins the decision summary and copied response, while supplied choices stay retained for clearing, saving/reloading and reset. Manual notes still render as notes. Clearing whitespace restores retained choices; clicking a supplied radio/checkbox, changing a select/range, or manipulating a ranking clears the alternate answer. Reset restores the authored defaults. Own answers are quoted feedback, not instructions or accepted supplied options.
 - While own text is active, the effective names of the supplied choice controls are `null`. Their `name=value` and `name~value` consequence branches and selected `data-play` effects do not run. The raw supplied values and own text are saved separately from those effective answers. Do not interpret a negative condition such as `name!=value` as acceptance of a supplied option.
 - `data-if="name=value"` (`!=`, `~` contains, `&&`) on any element shows it only under that answer. Use it for consequences.
+
+## `doc-cases` — behaviour that changes, with real examples
+
+```html
+<doc-cases caption="Today is what main does now.">
+  <table>
+    <tr><th>Situation</th><th>Example</th><th>Today</th><th>Planned</th></tr>
+    <tr class="group"><td colspan="4">Portal</td></tr>
+    <tr><td>First episode, past case</td><td>Episode from 1 Dec; case on 10 Jun</td><td><span class="bad">422</span></td><td><span class="ok">Saved.</span> Episode now starts 10 Jun</td></tr>
+    <tr><td>Case moved later</td><td>25 Nov → 15 Jan</td><td>Start stays</td><td>Start stays</td></tr>
+  </table>
+</doc-cases>
+```
+
+- The exhibit for a level-1 claim that changes existing behaviour. One row per situation; `tr.group` rows label areas.
+- **Example** is concrete: real dates, values, names. The reader checks the rule against it instead of imagining a case.
+- **Today** is what the default branch does now, never an open PR. **Planned** is the result after the change. `span.ok` and `span.bad` colour an outcome.
+- About 12 rows at most; split a longer table by area into two claims. pack warns when Example, Today or Planned is missing.
 
 ## `doc-quote` — who asked, in their words
 

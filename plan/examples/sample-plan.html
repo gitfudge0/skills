@@ -31,7 +31,7 @@
   </details>
 </header>
 <main>
-<doc-plan open="0">
+<doc-plan open="0" size="small">
   <doc-claim>
     <p>The user can add a book to a reading list.</p>
     <doc-mock frame="none" w="400" caption="This demo shows a proposed form in a fictional app."><template>
@@ -63,8 +63,9 @@ function orderBooks(books: Book[], order: ListOrder): Book[] {
       </doc-code>
       <doc-ask id="order">
         <p>Which order does the list use?</p>
-        <label><input type="radio" name="order" value="newest" checked> Last added first <small>New books stay at the top.</small></label>
-        <label><input type="radio" name="order" value="title"> Title, A to Z <small>The list sorts books by title.</small></label>
+        <p class="why">The list is new, so nothing depends on its order yet. People add a book right before they read it.</p>
+        <label adds="No extra work"><input type="radio" name="order" value="newest" checked> Last added first <small>New books stay at the top.</small></label>
+        <label adds="Sort setting"><input type="radio" name="order" value="title"> Title, A to Z <small>The list sorts books by title.</small></label>
       </doc-ask>
     </doc-claim>
     <doc-claim>
@@ -101,8 +102,9 @@ function addBook(title: string, author: string): Book {
     </doc-mock>
     <doc-ask id="read-display">
       <p>Where does the list show read books?</p>
-      <label><input type="radio" name="readDisplay" value="all" checked> In the same list <small>The Read label marks each read book.</small></label>
-      <label><input type="radio" name="readDisplay" value="separate"> In a separate Read view <small>Add a Read tab beside the list.</small></label>
+      <p class="why">A long list mixes finished books with ones to read. A separate view hides them but adds a tab.</p>
+      <label adds="No extra work"><input type="radio" name="readDisplay" value="all" checked> In the same list <small>The Read label marks each read book.</small></label>
+      <label adds="Read tab"><input type="radio" name="readDisplay" value="separate"> In a separate Read view <small>Add a Read tab beside the list.</small></label>
     </doc-ask>
     <div data-if="readDisplay=separate"><doc-note tone="info">The Read tab holds all read books.</doc-note></div>
     <doc-claim>

@@ -10,9 +10,13 @@ PACK = Path(__file__).resolve().parents[1] / 'plan/runtime/pack.mjs'
 
 @unittest.skipUnless(shutil.which('node'), 'Node.js is required')
 class PlanPackTests(unittest.TestCase):
-    def lint(self, prose='', decisions=0, title='Scheduling Messages in PostBox'):
-        asks = ''.join(f'<doc-ask id="q{i}"><p>Keep this choice?</p><label><input type="radio" name="q{i}" value="yes" checked>Yes</label></doc-ask>' for i in range(decisions))
-        page = f'<!doctype html><html><meta charset="utf-8"><link rel="stylesheet" href="htmlplan.css"><script src="htmlplan.js" defer></script><title>Message Plan</title><body><h1>{title}</h1><main><doc-plan><doc-claim><p>{prose or "Users can schedule messages."}</p><doc-mock frame="none" w="440"><template>Schedule</template></doc-mock>{asks}</doc-claim><doc-claim aux="scope"><p>Normal sending stays unchanged.</p><ul><li>Normal send</li></ul></doc-claim></doc-plan></main></body></html>'
+    def lint(self, prose='', decisions=0, title='Scheduling Messages in PostBox', size='', why=False, exhibit='', review=False):
+        context = '<p class="why">Today the user retries by hand.</p>' if why else ''
+        asks = ''.join(f'<doc-ask id="q{i}"><p>Keep this choice?</p>{context}<label><input type="radio" name="q{i}" value="yes" checked>Yes</label></doc-ask>' for i in range(decisions))
+        plan = f'<doc-plan size="{size}">' if size else '<doc-plan>'
+        thread = '' if review else '<details class="thread"><summary>Why · 1 request</summary></details>'
+        exhibit = exhibit or '<doc-mock frame="none" w="440"><template>Schedule</template></doc-mock>'
+        page = f'<!doctype html><html><meta charset="utf-8"><link rel="stylesheet" href="htmlplan.css"><script src="htmlplan.js" defer></script><title>Message Plan</title><body><header><h1>{title}</h1>{thread}</header><main>{plan}<doc-claim><p>{prose or "Users can schedule messages."}</p>{exhibit}{asks}</doc-claim><doc-claim aux="scope"><p>Normal sending stays unchanged.</p><ul><li>Normal send</li></ul></doc-claim></doc-plan></main></body></html>'
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / 'plan.html'
             source.write_text(page)
@@ -44,6 +48,38 @@ class PlanPackTests(unittest.TestCase):
         output = self.lint('<doc-quote>We utilize the system.</doc-quote><code>utilize()</code>')
         self.assertNotIn('"utilize"', output)
 
+    def test_plan_without_size_is_asked_for_one(self):
+        self.assertIn('add size="small|bounded|architectural"', self.lint())
+        self.assertNotIn('add size=', self.lint(size='bounded'))
+
+    def test_decision_path_reports_read_time_against_the_budget(self):
+        output = self.lint(size='small')
+        self.assertIn('decision path ≈', output)
+        self.assertIn('size="small" budget ~2 min', output)
+        self.assertNotIn('over the ~2 min budget', output)
+        long_prose = ' '.join(['Users can schedule messages for later.'] * 140)
+        self.assertIn('over the ~2 min budget for size="small"', self.lint(prose=long_prose, size='small'))
+
+    def test_review_and_report_trees_get_no_plan_rules(self):
+        output = self.lint(decisions=1, review=True)
+        self.assertNotIn('add size=', output)
+        self.assertNotIn('no context', output)
+        self.assertNotIn('decision path', output)
+
+    def test_a_plan_decision_needs_context(self):
+        self.assertIn('no context — add a second <p class="why">', self.lint(decisions=1, size='small'))
+        self.assertNotIn('no context', self.lint(decisions=1, size='small', why=True))
+
+    def test_case_table_needs_example_today_and_planned(self):
+        bare = '<doc-cases><table><tr><th>Situation</th><th>Result</th></tr><tr><td>Past case</td><td>Saved</td></tr></table></doc-cases>'
+        output = self.lint(size='small', exhibit=bare)
+        for column in ('no Today column', 'no Planned column', 'no Example column'):
+            with self.subTest(column=column):
+                self.assertIn(column, output)
+        full = '<doc-cases><table><tr><th>Situation</th><th>Example</th><th>Today</th><th>Planned</th></tr><tr><td>Past case</td><td>10 Jun</td><td>422</td><td>Saved</td></tr></table></doc-cases>'
+        output = self.lint(size='small', exhibit=full)
+        self.assertNotIn('column —', output)
+        self.assertNotIn('unknown element', output)
 
 if __name__ == '__main__':
     unittest.main()

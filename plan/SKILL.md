@@ -21,7 +21,7 @@ You write **one HTML file by hand**. It holds a tree of claims. A small runtime 
 
 ## Shared default UI
 
-Link the canonical `htmlplan.css` and `htmlplan.js`; do not add a document skin or a local theme script. The default is the compact sans layout with a near-black background and gold accents. The shared runtime adds the top-right Light mode / Dark mode control and persists the choice as `htmlplan-theme`. A saved choice wins over an explicit `data-theme`; without a saved choice, explicit light/dark is honored, otherwise dark is the default. Print uses the white/gold light palette and hides controls. Open claim rows stay in document flow rather than pinning while scrolling. Mock-specific app styles can remain in `style data-mock-shared`.
+Link the canonical `htmlplan.css` and `htmlplan.js`; do not add a document skin or a local theme script. A plan, like every claim-tree artifact (reviews, reports, decision rooms), renders as a short brief: warm near-black paper with a clay accent, sans text with mono uppercase labels, square hairline panels and a 700px column. A **Tree** rail lists the level-1 claims and decisions with a reading-progress bar and the read time of the decision path, and the response bar docks along the bottom. The shared runtime adds the top-right Light mode / Dark mode control and persists the choice as `htmlplan-theme`. A saved choice wins over an explicit `data-theme`; without a saved choice, explicit light/dark is honored, otherwise dark is the default. Print uses the white/gold light palette and hides controls. Open claim rows stay in document flow rather than pinning while scrolling. Mock-specific app styles can remain in `style data-mock-shared`.
 
 Every decision with provided controls gets a final **Your own answer** field from the runtime, including radio, checkbox, select, range and ranking questions. Do not add an “Other” option just to allow free text. A nonblank own answer replaces the provided choices in the copied response; it stays quoted as reader feedback. Clearing it restores retained choices, while choosing a provided control clears the alternate answer. Text-only decisions keep their existing text field. Use stable `doc-ask` IDs; an authored final custom field can use `data-own-answer` to be reused, while ordinary notes remain notes.
 
@@ -33,7 +33,7 @@ Each level answers one question. The question picks the exhibit.
 |---|---|---|---|
 | `h1` | What is this? | a title: the change and the place, 3 to 7 words | none |
 | `details.thread` | Why? | — | the user's own words, as closed quotes |
-| 1 | What can someone now do or see? | a behaviour | `doc-mock`; `doc-machine` if it has a lifecycle |
+| 1 | What can someone now do or see? | a behaviour | `doc-mock`; `doc-machine` if it has a lifecycle; `doc-cases` if it changes existing behaviour |
 | 2 | How does that work? | one entrypoint, rule or record | `doc-calls`, `doc-schema`, or short `doc-code` |
 | 3 | Where? | `file:line` | `doc-code` |
 
@@ -51,7 +51,7 @@ Each level answers one question. The question picks the exhibit.
   <details class="thread"><summary>Why · 2 requests</summary> …doc-quote… </details>      <!-- WHY: the user's own words -->
 </header>
 <main>
-<doc-plan>
+<doc-plan size="bounded">                                       <!-- the reading budget; see Size it to the change -->
   <doc-claim>                                                     <!-- 1 · WHAT -->
     <p>The user can pick a time in the composer.</p>              <!-- first child: the claim -->
     <doc-mock frame="none" w="440">…</doc-mock>                   <!-- then ONE exhibit -->
@@ -76,11 +76,28 @@ Each level answers one question. The question picks the exhibit.
 </body></html>
 ```
 
+## Size it to the change
+
+The reader should decide and approve with the least effort. A plan that is too long gets skimmed past its decisions; one that is too thin sends the reader off to ask around before answering. Both delay approval. Set `size` on `doc-plan`. pack.mjs reports the **decision path** (the header, level-1 and level-2 claims, decisions and case tables), shows its read time in the Tree rail, and warns over budget.
+
+| `size` | Use for | Decision path |
+|---|---|---|
+| `small` | one or two layers, no contract change | about 2 minutes |
+| `bounded` | several layers, a new column, an additive contract change | about 5 minutes |
+| `architectural` | a new system or table set, a breaking contract, a new dependency | about 8 minutes |
+
+Spend the budget where the reader decides:
+
+- **Behaviour first, with real examples.** When the change alters existing behaviour, give the level-1 claim a `doc-cases` table: one row per situation, a concrete example (real dates, values, names), what the default branch does **today**, and what is **planned**. Today is the default branch, never an open PR.
+- **Decisions the reader can answer on the spot.** The question, then `p.why`: one or two sentences on what happens today and what is at stake. Each option names its consequence in `<small>` and what it adds to the build in `adds="Migration; API field"`. Check your recommendation; the runtime marks it Recommended.
+- **Build detail folds away.** Files, code, call trees and tests live in level-2 and level-3 claims for the builder. They sit outside the decision path.
+- **Revisions say what moved.** When you send the plan again, put a `doc-note tone="info"` first in the header naming what changed in this revision, and drop the decisions that are settled.
+
 ## Rules
 
 For each `doc-calls` row, author a paired plain English explanation with a following `english: …` line (see [blocks](references/blocks.md)). Plain English is the default; the compact header switch reveals the technical version across all call trees on the page without changing the row or its feedback.
 
-`pack.mjs` checks 2, 3, 5, 6 (the count), 7 and 11. The rest are yours to check.
+`pack.mjs` checks 2, 3, 5, 6 (the count and the context), 7, 11, 12 and 13. The rest are yours to check.
 
 1. **Split the top level by behaviour.** Never by file, layer or order of work. Behaviour is the one split the reader can judge without reading code.
 2. **Every claim at levels 1 and 2 is a sentence that can be true or false.** “A user can hold 50 scheduled messages at most.” Not “Message limit”. About 12 words at most. A level-3 claim is only a place: `file:line · symbol`.
@@ -93,6 +110,8 @@ For each `doc-calls` row, author a paired plain English explanation with a follo
 9. **Schemas are text in the project's own language**: TypeScript, SQL, protobuf. Never a table or a made-up notation.
 10. **A state machine shows the screen for each state** when the state changes what the user sees. Place its states on a grid.
 11. **The page starts with a title.** The `h1` names the change and the place in 3 to 7 words: “Scheduling Sent Messages in PostBox”. It is not a sentence and not the goal. Put nothing above it: no “Plan · project” line. The level-1 claims tell what changes.
+12. **Changed behaviour is a `doc-cases` table** with Example, Today and Planned columns.
+13. **`doc-plan` has a `size`**, and the decision path stays within its budget.
 
 For a change with no visible behaviour, such as a refactor, make level 1 the guarantees: “Nothing a caller sees changes.”, “Each store has one owner.”
 
@@ -116,9 +135,9 @@ Use plain language suited to the reader. These supplied guidelines are the writi
 2. **Write the level-1 claims** and read them aloud. Fix them before anything else.
 3. **Add the how and where claims, then the exhibits, then the decisions.** Read `references/blocks.md` for syntax. Resolve the output path through package-root `shared/artifacts.md` (locate it with `shared/locate.md`); honor an explicit destination and reserve a new artifact rather than overwriting another plan.
 4. **Pack.** `node <skill dir>/runtime/pack.mjs plan.html --root <repo>`. It reports errors and warnings by line or claim number. Fix errors; resolve warnings or retain a justified exception. It writes `plan.packed.html`, one file that works offline.
-5. **Look at it** in a browser if you can: closed, with each claim open, and at each decision (the “to answer” button goes to them). Check that mockups are not clipped and arrows do not cross labels.
+5. **Look at it** in a browser if you can: closed, with each claim open, and at each decision (the “to answer” button goes to them). Check that mockups are not clipped and arrows do not cross labels, and that the Tree's read time fits the size budget.
 6. **Hand it over** (next section) with the decision count and proposed defaults, or state that no decisions remain.
-7. **Act on the response.** Apply changed decisions, schema edits, struck calls and each comment. Refer to claims by number. If the answers change the shape of the plan, update the page and send it again. For plan-only work, stop after updating the plan. Continue to implementation only under an existing explicit plan-and-build request or a subsequent build instruction.
+7. **Act on the response.** Apply changed decisions, schema edits, struck calls and each comment. Refer to claims by number. If the answers change the shape of the plan, update the page and send it again, with a note first in the header naming what changed in this revision. For plan-only work, stop after updating the plan. Continue to implementation only under an existing explicit plan-and-build request or a subsequent build instruction.
 
 ## Getting the answer back
 

@@ -29,7 +29,7 @@ REPORT_CHROME="$(find_chrome)" || {
   exit 1
 }
 # A fresh browser profile avoids reusing persisted annotations/theme. Native print
-# CSS supplies the white/gold palette and normal document pagination.
+# CSS supplies the white/clay palette and normal document pagination.
 REPORT_PROFILE="$(mktemp -d "${TMPDIR:-/tmp}/fudge-report-pdf.XXXXXX")"
 trap 'rm -rf "$REPORT_PROFILE"' EXIT
 "$REPORT_CHROME" --headless=new --disable-gpu \

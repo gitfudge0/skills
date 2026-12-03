@@ -66,7 +66,9 @@ if (!/<h1[\s>]/i.test(html)) warn('no <h1> — the response header uses it');
 if (!/<meta[^>]+charset/i.test(html)) warn('missing <meta charset="utf-8">');
 if (!/htmlplan\.css/.test(html) && !/<style[^>]*data-htmlplan/.test(html)) err('htmlplan.css is not linked — add <link rel="stylesheet" href="…/htmlplan.css">');
 if (!/htmlplan\.js/.test(html) && !/<script[^>]*data-htmlplan/.test(html)) err('htmlplan.js is not included — add <script src="…/htmlplan.js" defer></script>');
-const KNOWN = new Set(['doc-code', 'doc-pin', 'doc-flow', 'doc-seq', 'doc-schema', 'doc-tree', 'doc-calls', 'doc-machine', 'doc-mock', 'doc-shot', 'doc-quote', 'doc-ask', 'doc-note', 'doc-draft', 'doc-plan', 'doc-claim', 'doc-changes']);
+const KNOWN = new Set(['doc-code', 'doc-pin', 'doc-flow', 'doc-seq', 'doc-schema', 'doc-tree', 'doc-calls', 'doc-machine', 'doc-mock', 'doc-shot', 'doc-quote', 'doc-ask', 'doc-note', 'doc-draft', 'doc-plan', 'doc-claim', 'doc-changes', 'doc-cases']);
+// Reviews and reports also use doc-plan; a plan carries a size, a doc-changes stat or a Why thread.
+const isPlan = /<doc-plan\b/.test(html) && (/<doc-plan\b[^>]*\bsize=/.test(html) || /<doc-changes\b/.test(html) || /<details\b[^>]*class=["'][^"']*\bthread\b/.test(html));
 for (const m of html.matchAll(/<(doc-[a-z]+)\b/g)) if (!KNOWN.has(m[1])) err(`line ${lineOf(m.index)}: unknown element <${m[1]}> — known: ${[...KNOWN].join(' ')}`);
 const ids = {}; for (const m of html.matchAll(/\sid=["']([^"']+)["']/g)) { if (ids[m[1]]) err(`duplicate id="${m[1]}" (lines ${ids[m[1]]} and ${lineOf(m.index)})`); ids[m[1]] = lineOf(m.index); }
 for (const m of html.matchAll(/href=["']#([^"']+)["']/g)) if (!ids[m[1]] && !/^s\d+/.test(m[1])) warn(`line ${lineOf(m.index)}: href="#${m[1]}" points at no id`);
@@ -191,8 +193,21 @@ html = html.replace(/<(doc-(?!plan\b|claim\b)[a-z]+)\b([^>]*)>([\s\S]*?)<\/\1>/g
       if (ctrls.some((c) => c.tag === 'input' && !c.type)) warn(`${at}: <input> without type`);
       for (const sm of inner.matchAll(/<small>([\s\S]*?)<\/small>/g)) if (wc(stripTags(sm[1])) > 16) { warn(`${at}: an option's <small> is ${wc(stripTags(sm[1]))} words — ≤ ~12; the trade-off is argued once in the section, the option just names it`); break; }
       const q = inner.match(/<(p|h3|h4)[^>]*>([\s\S]*?)<\/\1>/i); if (q && wc(stripTags(q[2])) > 25) warn(`${at}: the question is ${wc(stripTags(q[2]))} words — keep the first <p> to the question (≤ ~15 words) and put context in a second <p>`);
+      if (isPlan) {   // a decider should not have to ask around: say what happens today and what is at stake
+        const ps = [...inner.replace(/<label\b[\s\S]*?<\/label>/gi, '').matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => wc(stripTags(m[1])));
+        if (ps.length < 2) warn(`${at}: no context — add a second <p class="why"> (1–2 sentences): what happens today and what each answer puts at stake`);
+        else if (ps[1] > 50) warn(`${at}: the context is ${ps[1]} words — ≤ ~40; move the argument into the claim's exhibit`);
+      }
       if (lastAskEnd >= 0 && !html.slice(lastAskEnd, idx).replace(/<[^>]+>/g, '').trim()) warn(`${at}: directly follows another doc-ask with nothing between — asks belong where their consequence is discussed, not stacked`);
       lastAskEnd = idx + whole.length;
+    }
+    else if (tag === 'doc-cases') {
+      if (!/<table[\s>]/i.test(inner)) err(`${at}: needs a <table> — one row per situation: Situation · Example · Today · Planned`);
+      const heads = [...inner.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi)].map((m) => stripTags(m[1]).trim().toLowerCase());
+      if (heads.length && !heads.some((x) => /^(today|now|current)/.test(x))) warn(`${at}: no Today column — show what the default branch does now beside the planned result, so the change reads at a glance`);
+      if (heads.length && !heads.some((x) => /^(planned|after|proposed)/.test(x))) warn(`${at}: no Planned column — name the column that shows the result after the change`);
+      if (heads.length && !heads.some((x) => /^example/.test(x))) warn(`${at}: no Example column — give each row a concrete example (real dates, values, names) so the reader checks the rule instead of imagining it`);
+      const rows = (inner.match(/<tr\b(?![^>]*class=["'][^"']*\bgroup\b)/gi) || []).length - 1; if (rows > 14) warn(`${at}: ${rows} rows — past ~12 split the table by area into two claims`);
     }
     else if (tag === 'doc-pin' && !/doc-(code|mock|shot)/.test(html.slice(Math.max(0, idx - 3000), idx).split('</doc-').pop() ? '' : '')) { /* checked inside parents */ }
   } catch (e) { err(`${at}: ${e.message}`); }
@@ -203,9 +218,9 @@ if (/<doc-pin\b/.test(html.replace(/<doc-(code|mock|shot|schema)\b[\s\S]*?<\/doc
 
 /* ── doc-plan: the shape of the tree ── */
 if (/<doc-plan\b/.test(html)) {
-  const flat = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|template|style)\b[\s\S]*?<\/\1>/gi, '').replace(/(<doc-(machine|ask|calls|mock|note)\b[^>]*>)[\s\S]*?(<\/doc-\2>)/gi, '$1$3');
+  const flat = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|template|style)\b[\s\S]*?<\/\1>/gi, '').replace(/(<doc-(machine|ask|calls|mock|note|cases)\b[^>]*>)[\s\S]*?(<\/doc-\2>)/gi, '$1$3');
   const root = { no: '', kids: [], ex: [], l: 0 }; const stack = [root]; let inPlan = 0;
-  for (const t of flat.matchAll(/<(\/?)(doc-plan|doc-claim)\b([^>]*)>|<(doc-(?:mock|shot|machine|calls|schema|code|flow|seq|tree|quote))\b|<(doc-ask)\b|<p\b[^>]*>([\s\S]*?)<\/p>/g)) {
+  for (const t of flat.matchAll(/<(\/?)(doc-plan|doc-claim)\b([^>]*)>|<(doc-(?:mock|shot|machine|calls|schema|code|flow|seq|tree|quote|cases))\b|<(doc-ask)\b|<p\b[^>]*>([\s\S]*?)<\/p>/g)) {
     const top = stack[stack.length - 1];
     if (t[2] === 'doc-plan') { inPlan += t[1] ? -1 : 1; continue; }
     if (t[2] === 'doc-claim') { if (t[1]) { if (stack.length > 1) stack.pop(); else err('a </doc-claim> closes nothing'); continue; }
@@ -241,13 +256,26 @@ if (/<doc-plan\b/.test(html)) {   // a plan starts with a title, not a label lin
 
 /* ── words: the blocks are the document; prose only joins them ── */
 { const main = (html.match(/<main[\s\S]*<\/main>/i) || [html])[0];
-  const blocks = (main.match(/<doc-(code|flow|seq|schema|tree|calls|machine|mock|shot|ask|draft)\b/g) || []).length;
-  const bare = main.replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<(doc-(?:code|flow|seq|schema|tree|calls|machine|mock|shot|ask|draft|quote))\b[\s\S]*?<\/\1>/gi, ' ');
+  const blocks = (main.match(/<doc-(code|flow|seq|schema|tree|calls|machine|mock|shot|ask|draft|cases)\b/g) || []).length;
+  const bare = main.replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<(doc-(?:code|flow|seq|schema|tree|calls|machine|mock|shot|ask|draft|quote|cases))\b[\s\S]*?<\/\1>/gi, ' ');
   let total = 0, long = 0, longest = 0, slow = 0;
   for (const m of bare.matchAll(/<(p|li|dd|doc-note)\b[^>]*>([\s\S]*?)<\/\1>/gi)) { const t = stripTags(m[2]).replace(/\s+/g, ' ').trim(); const n = wc(t); total += n; if (n > 40) { long++; longest = Math.max(longest, n); } t.split(/(?<=[.!?])\s+/).forEach((sn) => { if (wc(sn) > 25) slow++; }); }
   if (long) warn(`${long} paragraph${long > 1 ? 's' : ''} over 40 words (longest ${longest}) — two short sentences, then a block; move the rest into a caption, a pin or a table`);
   if (slow) warn(`${slow} sentence${slow > 1 ? 's' : ''} over 25 words — split them; one idea per sentence`);
-  if (total > 350 || (blocks && total / blocks > 45)) warn(`${total} words of prose for ${blocks} block${blocks === 1 ? '' : 's'} — aim for ≤ 350 words and ≤ ~30 per block; cut, or show it as a block`);
+  // A plan's size sets its reading budget: enough context to decide without asking around, no more.
+  const SIZES = { small: { min: 2, prose: 200 }, bounded: { min: 5, prose: 450 }, architectural: { min: 8, prose: 700 } };
+  const size = isPlan ? (attrs((html.match(/<doc-plan\b([^>]*)>/) || [])[1] || '').size || '') : '';
+  if (isPlan && !SIZES[size]) warn('doc-plan: add size="small|bounded|architectural" — it sets the reading budget (about 2, 5 or 8 minutes to decide) so the plan fits the change');
+  const proseCap = isPlan ? (SIZES[size] || SIZES.bounded).prose : 350;
+  if (total > proseCap || (blocks && total / blocks > 45)) warn(`${total} words of prose for ${blocks} block${blocks === 1 ? '' : 's'} — aim for ≤ ${proseCap} words${SIZES[size] ? ` at size="${size}"` : ''} and ≤ ~30 per block; cut, or show it as a block`);
+  if (isPlan) {   // the decision path: what a reader takes in before answering and approving (level-3 code and calls stay out)
+    const strip = (t) => stripTags(t.replace(/<(script|style|template|textarea)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<input\b[^>]*>/gi, ' '));
+    const head = ((html.match(/<header[\s\S]*?<\/header>/i) || [''])[0]).replace(/<details\b[\s\S]*?<\/details>/gi, ' ');
+    const of = (tag) => wc([...main.matchAll(new RegExp(`<${tag}\\b[\\s\\S]*?<\\/${tag}>`, 'gi'))].map((m) => strip(m[0])).join(' '));
+    const path = total + wc(strip(head)) + of('doc-ask') + of('doc-cases'); const mins = Math.max(1, Math.round(path / 230));
+    info.push(`decision path ≈ ${path} words, ~${mins} min read${SIZES[size] ? ` (size="${size}" budget ~${SIZES[size].min} min)` : ''}`);
+    if (SIZES[size] && mins > SIZES[size].min) warn(`decision path is ~${mins} min to read — over the ~${SIZES[size].min} min budget for size="${size}"; fold build detail into level-3 claims and code, or split the plan`);
+  }
   // These are review suggestions, not a controlled-language certification.
   const simpler = { utilize: 'use', utilizes: 'uses', leverage: 'use', leverages: 'uses', 'in order to': 'to', aforementioned: 'this', 'prior to': 'before', 'due to the fact that': 'because' };
   const prose = stripTags(bare.replace(/<(code|kbd|pre)\b[\s\S]*?<\/\1>/gi, ' ')).toLowerCase();

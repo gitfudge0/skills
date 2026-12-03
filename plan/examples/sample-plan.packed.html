@@ -7,7 +7,8 @@
 <style data-htmlplan>
 /* htmlplan — one stylesheet for every coding artifact.
    Tokens first; everything else reads from them. Dark by default, with a shared light toggle.
-   Compact sans document UI with a gold accent. Diagram and code blocks share the document palettes. */
+   Pages without a claim tree use this compact sans UI with a gold accent; claim-tree pages use the
+   design at the end of this file. Diagram and code blocks share the document palettes. */
 :root {
   --sans: "Anthropic Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --serif: "Anthropic Serif", ui-serif, Georgia, "Times New Roman", serif; --mono: "Anthropic Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --wide: 1080px; --r: 12px; --r-sm: 8px;
@@ -646,6 +647,117 @@ body.has-toc { padding-left:290px; }
 body,body.has-toc { padding:0; }
 }
 
+/* ── claim-tree design ─────────────────────────────────
+   Every page with a <doc-plan> claim tree (plans, reviews, reports, decision rooms, gap and test
+   reports) reads like a short brief: warm near-black paper with a clay accent, sans text with mono
+   labels, square hairline panels, a 700px column, a Tree rail with reading progress, and a dock for
+   the response. Print uses the light version. Pages without a claim tree keep the defaults above. */
+@media screen {
+  :root:not([data-theme="light"]):has(doc-plan) {
+    --paper:#141413; --card:#1a1a18; --sunk:#201f1d; --ink:#faf9f5; --ink-2:#b0aea5; --ink-3:#87867f;
+    --line:#2a2926; --line-2:#22211f; --accent:#d97757; --accent-soft:#33221b;
+    --amber:#d97757; --amber-soft:#33221b; --green:#8fb996; --green-soft:#1f2a21;
+    --red:#e0806b; --red-soft:#35201b; --blue:#8fb0d4; --blue-soft:#1c2530; --purple:#b6a3d1; --purple-soft:#26212e;
+    --scrim:rgba(0,0,0,.55); --scrim-solid:rgba(0,0,0,.8);
+  }
+  :root[data-theme="light"]:has(doc-plan) {
+    --paper:#faf9f5; --card:#fff; --sunk:#f0eee6; --ink:#141413; --ink-2:#3d3d3a; --ink-3:#73726c;
+    --line:#e3e0d6; --line-2:#ece9e0; --accent:#c15f3c; --accent-soft:#f7e6dd;
+    --amber:#c15f3c; --amber-soft:#f7e6dd; --green:#4f7a56; --green-soft:#e9f1e9;
+    --red:#b54a3a; --red-soft:#f8e4df; --blue:#3f6591; --blue-soft:#e8eef5; --purple:#6f5596; --purple-soft:#efeaf6;
+  }
+}
+html:has(doc-plan) { font-size: 16px; scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent; }
+body:has(doc-plan) .pill { border-radius: 0; font: 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px; }
+body:has(doc-plan) { --col: 700px; --r: 0px; --r-sm: 0px; }
+body:has(doc-plan) :not(pre) > code { border-radius: 0; }
+
+/* header */
+body:has(doc-plan) > header { margin-bottom: 32px; }
+body:has(doc-plan) > header h1 { font: 500 34px/1.2 var(--sans); letter-spacing: -.01em; margin: 0 0 12px; }
+body:has(doc-plan) .plan-subtitle { display: block; background: none; padding: 0; border-radius: 0; margin: 0 0 16px; font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+body:has(doc-plan) .dek { font-size: 17px; line-height: 1.6; color: var(--ink-2); }
+body:has(doc-plan) doc-changes { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); }
+body:has(doc-plan) > header > doc-note { border-radius: 0; background: transparent; border: 0; border-left: 2px solid var(--accent); padding: 2px 0 2px 14px; color: var(--ink-2); }
+body:has(doc-plan) details > summary { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); }
+body:has(doc-plan) details > summary::before { content: "+"; transform: none; } body:has(doc-plan) details[open] > summary::before { content: "−"; transform: none; }
+body:has(doc-plan) th { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); font-weight: 400; }
+body:has(doc-plan) .theme-toggle { border-radius: 0; font: 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+
+/* the claim tree */
+body:has(doc-plan) doc-claim[data-l="1"] > .pl-row { padding: 16px 0; }
+body:has(doc-plan) .pl-num { font: 12px/1 var(--mono); color: var(--ink-3); }
+body:has(doc-plan) doc-claim[data-l="1"] > .pl-row > .pl-num { font-size: 12px; color: var(--accent); }
+body:has(doc-plan) doc-claim[data-l="1"] > .pl-row > .pl-claim { font: 500 17px/1.45 var(--sans); color: var(--ink); }
+body:has(doc-plan) doc-claim[data-l="2"] > .pl-row > .pl-claim { font: 500 15px/1.45 var(--sans); color: var(--ink); }
+body:has(doc-plan) doc-claim:not([data-l="1"]):not([data-l="2"]) > .pl-row > .pl-claim { font: 13px/1.45 var(--mono) !important; color: var(--ink-2); }
+body:has(doc-plan) doc-claim[aux] > .pl-row > .pl-claim { color: var(--ink-2); }
+body:has(doc-plan) .pl-body > p, body:has(doc-plan) .pl-body > ul { font-size: 15.5px; color: var(--ink-2); }
+body:has(doc-plan) .pl-body > doc-cases { margin-bottom: 10px; }
+body:has(doc-plan) .pl-bdg { font: 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; border-radius: 0; padding: 3px 5px; background: transparent; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* doc-cases: Situation · Example · Today · Planned */
+doc-cases { display: block; overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-sm); margin: 0 0 12px; }
+doc-cases table { width: 100%; border-collapse: collapse; margin: 0; }
+doc-cases th { text-align: left; padding: 9px 14px 7px; border-bottom: 1px solid var(--line); font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); font-weight: 400; white-space: nowrap; }
+doc-cases td { padding: 9px 14px; border-bottom: 1px solid var(--line-2); vertical-align: top; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+doc-cases td:last-child { color: var(--ink); }
+doc-cases tr:last-child td { border-bottom: 0; }
+doc-cases tr.group td { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); background: color-mix(in srgb, var(--ink) 2%, transparent); padding-top: 7px; padding-bottom: 6px; }
+doc-cases .ok { color: var(--green); } doc-cases .bad { color: var(--accent); }
+doc-cases > .fig-cap { padding: 8px 14px; border-top: 1px solid var(--line-2); margin: 0; }
+
+/* decisions: question, why it matters, options with consequences and what they add */
+body:has(doc-plan) doc-ask { max-width: none; background: var(--card); border: 1px solid var(--line); border-radius: 0; padding: 14px 16px 12px; }
+body:has(doc-plan) doc-ask.todo { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+body:has(doc-plan) doc-ask::before { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin: 0 0 6px; }
+body:has(doc-plan) doc-ask.changed::after { font: 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); top: 15px; }
+body:has(doc-plan) doc-ask > p:first-of-type { font: 500 16.5px/1.4 var(--sans); color: var(--ink); margin: 0 0 6px; }
+body:has(doc-plan) doc-ask > p.why { font-size: 15px; line-height: 1.5; color: var(--ink-2); margin: 0 0 12px; }
+body:has(doc-plan) doc-ask label { border: 1px solid var(--line); border-radius: 0; background: transparent; padding: 10px 12px; margin: 0 0 8px; font-size: 15px; }
+body:has(doc-plan) doc-ask label:hover { border-color: var(--ink-3); }
+body:has(doc-plan) doc-ask label:has(> input:checked) { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+body:has(doc-plan) doc-ask label small { font-size: 14px; line-height: 1.45; color: var(--ink-2); margin-top: 3px; }
+body:has(doc-plan) doc-ask label .sug { display: inline-block; font: 10.5px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); padding: 3px 5px; margin-left: 8px; vertical-align: 2px; }
+doc-ask label .adds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+doc-ask label .adds i { font: normal 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); border: 1px solid var(--line); padding: 3px 5px; }
+body:has(doc-plan) doc-ask label.own-answer { border: 0; padding: 0; background: none; }
+body:has(doc-plan) doc-ask label.own-answer > span { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); }
+body:has(doc-plan) doc-ask [data-own-answer], body:has(doc-plan) doc-ask textarea { border-radius: 0; background: var(--paper); }
+
+/* the Tree rail, with reading progress */
+body:has(doc-plan) .nw-toc { font: 13px/1.5 var(--mono); }
+body:has(doc-plan) .nw-toc .ttl { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); padding: 0 0 8px; }
+body:has(doc-plan) .nw-toc a { padding: 3px 0; border-radius: 0; background: none; color: var(--ink-2); font-size: 13px; font-weight: 400; }
+body:has(doc-plan) .nw-toc a::before { content: "└ "; color: var(--ink-3); }
+body:has(doc-plan) .nw-toc a:hover, body:has(doc-plan) .nw-toc a.on { background: none; color: var(--ink); font-weight: 400; }
+body:has(doc-plan) .nw-toc a.ask { padding-left: 14px; font-size: 12px; color: var(--accent); }
+body:has(doc-plan) .nw-toc a.ask::before { content: "◇ "; color: inherit; } body:has(doc-plan) .nw-toc a.ask.changed::before { content: "◆ "; }
+.nw-meter { margin-top: 20px; font: 12px/1.5 var(--mono); color: var(--ink-2); }
+.nw-progress { display: flex; align-items: center; gap: 10px; }
+.nw-progress .bar { position: relative; width: 150px; height: 12px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 16%, transparent) 0 1px, transparent 1px 3px); }
+.nw-progress .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 3px); }
+.nw-read { margin-top: 10px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+
+/* the response dock */
+body:has(doc-plan) .nw-bar { left: 0; right: 0; bottom: 0; border-radius: 0; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 96%, transparent); padding: 10px 24px; justify-content: flex-end; gap: 10px; }
+body:has(doc-plan) .nw-bar .nw-respond { border-radius: 0; font: 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 10px 14px; }
+body:has(doc-plan) .nw-bar .nw-respond .n { border-radius: 0; font: 11px/1 var(--mono); }
+body:has(doc-plan) .nw-bar .nw-next { border-radius: 0; background: transparent; border: 1px solid var(--line); color: var(--ink-2); font: 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 9px 12px; }
+body:has(doc-plan) .nw-toc-btn { border-radius: 0; }
+@media (max-width: 640px) {
+  body:has(doc-plan) > header h1 { font-size: 27px; }
+  body:has(doc-plan) .nw-bar { padding: 10px 16px; }
+}
+@media print {
+  :root:has(doc-plan), :root[data-theme]:has(doc-plan) {
+    --paper:#fff; --card:#fff; --sunk:#f4f2ec; --ink:#141413; --ink-2:#3d3d3a; --ink-3:#73726c;
+    --line:#e3e0d6; --line-2:#ece9e0; --accent:#c15f3c; --accent-soft:#f7e6dd;
+    --amber:#c15f3c; --amber-soft:#f7e6dd; --green:#4f7a56; --green-soft:#e9f1e9;
+    --red:#b54a3a; --red-soft:#f8e4df; --blue:#3f6591; --blue-soft:#e8eef5; --purple:#6f5596; --purple-soft:#efeaf6;
+  }
+}
+
 </style>
 <script data-htmlplan>
 /* htmlplan.js — runtime for coding artifacts.
@@ -1214,7 +1326,7 @@ function writeAnswers(ans) {
     else c.value = v ?? '';
   });
 }
-const labelOf = (input) => { const l = input.closest('label'); if (!l) return input.value; const c = l.cloneNode(true); c.querySelectorAll('small, .sug, input, pre, doc-code, code-block').forEach((x) => x.remove()); return c.textContent.trim().replace(/\s+/g, ' '); };
+const labelOf = (input) => { const l = input.closest('label'); if (!l) return input.value; const c = l.cloneNode(true); c.querySelectorAll('small, .sug, .adds, input, pre, doc-code, code-block').forEach((x) => x.remove()); return c.textContent.trim().replace(/\s+/g, ' '); };
 function optionLabel(name, value) { const i = $(`doc-ask input[name="${CSS.escape(name)}"][value="${CSS.escape(value)}"]`); return i ? labelOf(i) : value; }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -1340,6 +1452,29 @@ function refreshChrome() {
 }
 function onFormChange() { const ans = readAnswers(); applyIfs(ans); $$('doc-ask input[data-play]:checked').forEach((inp) => { if (ownAnswer(inp.closest('doc-ask'), ans)) return; const grp = inp.name || inp.dataset.play; if (lastPlay[grp] === inp.dataset.play) return; lastPlay[grp] = inp.dataset.play; const [mname, tname] = inp.dataset.play.split(/[.:\/]/); const mc = machines[mname] || Object.values(machines)[0]; if (mc) mc.play(tname || mname); }); $$('doc-ask input[type=range]').forEach((r) => { const o = r.parentElement.querySelector('output'); if (o) o.value = r.value; }); save(); }
 
+// The words a reader must take in to decide: the header, level-1 and level-2 claims with their
+// prose, notes and case tables, aux claims, and every decision. Code, calls, schemas, mocks and
+// level-3 claims hold build detail and stay out. pack.mjs counts the same parts for its budget.
+function deciderWords() {
+  const parts = []; const take = (el) => { if (el) parts.push(el.textContent); };
+  $$('body > header h1, body > header .dek, body > header .plan-subtitle, body > header doc-note').forEach(take);
+  $$('doc-claim').forEach((c) => {
+    if ((+c.dataset.l || 1) > 2 && !c.hasAttribute('aux')) return;
+    take(c.querySelector(':scope > .pl-row > .pl-claim'));
+    $$(':scope > .pl-body > p, :scope > .pl-body > ul, :scope > .pl-body > doc-note, :scope > .pl-body > doc-cases', c).forEach(take);
+  });
+  $$('doc-ask').forEach((a) => { const c = a.cloneNode(true); c.querySelectorAll('textarea, input, .own-answer').forEach((x) => x.remove()); parts.push(c.textContent); });
+  return parts.join(' ').split(/\s+/).filter(Boolean).length;
+}
+function readingMeter() {
+  const words = deciderWords(); const fill = h('i'); const pct = h('span', { class: 'pct' }, '00%');
+  const meter = h('div', { class: 'nw-meter' }, h('div', { class: 'nw-progress' }, h('div', { class: 'bar' }, fill), pct),
+    h('div', { class: 'nw-read', title: `${words} words to read before deciding` }, `${Math.max(1, Math.round(words / 230))} min read`));
+  const main = $('main') || document.body;
+  const update = () => { const r = main.getBoundingClientRect(); const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))); fill.style.width = p * 100 + '%'; pct.textContent = String(Math.round(p * 100)).padStart(2, '0') + '%'; };
+  addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
+  return meter;
+}
 function buildToc() {
   const items = []; let sec = 0;
   $$('h2, h3, doc-ask, doc-plan > doc-claim').forEach((el) => {
@@ -1350,8 +1485,10 @@ function buildToc() {
     else { if (!el.id) el.id = 'ask-' + (items.length + 1); const q = el.querySelector(':scope > p, :scope > h3, :scope > h4')?.textContent.trim() || el.id; items.push({ el, cls: 'ask', text: words(q, 7) }); }
   });
   if (items.filter((i) => i.cls !== 'h3').length < 3) return null;
-  const mk = () => h('nav', { class: 'nw-toc' }, h('div', { class: 'ttl' }, 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => closeSheet() }, it.text)));
+  const plan = $('doc-plan');
+  const mk = () => h('nav', { class: 'nw-toc' }, h('div', { class: 'ttl' }, plan ? 'Tree' : 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => closeSheet() }, it.text)));
   const rail = mk(); rail.classList.add('rail'); document.body.append(rail); document.body.classList.add('has-toc');
+  if (plan) rail.append(readingMeter());
   const links = new Map($$('a', rail).map((a) => [a.getAttribute('href').slice(1), a]));
   const io = new IntersectionObserver((ents) => { ents.forEach((en) => { if (en.isIntersecting) { $$('a.on', rail).forEach((a) => a.classList.remove('on')); links.get(en.target.id)?.classList.add('on'); } }); }, { rootMargin: '0px 0px -70% 0px' });
   items.forEach((it) => io.observe(it.el));
@@ -1964,13 +2101,19 @@ define('doc-changes', (el) => {
 /* ── doc-ask ──────────────────────────────────────── */
 define('doc-ask', (el) => {
   if (el.getAttribute('q') && !el.querySelector(':scope > p')) el.prepend(h('p', null, el.getAttribute('q')));
-  $$('label', el).forEach((lab) => { const inp = lab.querySelector(':scope > input[type=radio], :scope > input[type=checkbox]'); if (!inp) return; const span = h('span'); [...lab.childNodes].forEach((n) => { if (n !== inp) span.append(n); }); lab.append(span); if (inp.checked && !el.hasAttribute('neutral')) { const first = span.querySelector('small'); const tag = h('span', { class: 'sug' }, 'Suggested'); first ? span.insertBefore(tag, first) : span.append(tag); } });
+  const inPlan = !!el.closest('doc-plan');
+  $$('label', el).forEach((lab) => { const inp = lab.querySelector(':scope > input[type=radio], :scope > input[type=checkbox]'); if (!inp) return; const span = h('span'); [...lab.childNodes].forEach((n) => { if (n !== inp) span.append(n); }); lab.append(span); if (inp.checked && !el.hasAttribute('neutral')) { const first = span.querySelector('small'); const tag = h('span', { class: 'sug' }, inPlan ? 'Recommended' : 'Suggested'); first ? span.insertBefore(tag, first) : span.append(tag); }
+    // adds="Migration; API field": what picking this option adds to the build, as chips
+    const adds = (lab.getAttribute('adds') || '').split(';').map((a) => a.trim()).filter(Boolean); if (adds.length) span.append(h('span', { class: 'adds' }, adds.map((a) => h('i', null, a)))); });
   $$('input[type=range]', el).forEach((r) => { if (r.parentElement.classList.contains('range-row')) return; const row = h('div', { class: 'range-row' }); r.replaceWith(row); row.append(h('span', null, r.min || '0'), r, h('span', null, r.max || '100'), h('output', null, r.value)); });
   $$('ol.rank', el).forEach((ol) => { let drag = null; $$(':scope > li', ol).forEach((li) => { li.draggable = true; if (!li.dataset.value) li.dataset.value = li.textContent.trim(); li.append(h('button', { title: 'up', onclick: (e) => { e.preventDefault(); li.previousElementSibling && ol.insertBefore(li, li.previousElementSibling); onFormChange(); } }, '↑'), h('button', { title: 'down', onclick: (e) => { e.preventDefault(); li.nextElementSibling && ol.insertBefore(li.nextElementSibling, li); onFormChange(); } }, '↓'), h('span', { class: 'grip' }, '⋮⋮'));
     li.addEventListener('dragstart', () => { drag = li; li.classList.add('dragging'); }); li.addEventListener('dragend', () => { li.classList.remove('dragging'); drag = null; onFormChange(); }); li.addEventListener('dragover', (e) => { e.preventDefault(); if (!drag || drag === li) return; const r = li.getBoundingClientRect(); ol.insertBefore(drag, (e.clientY - r.top) > r.height / 2 ? li.nextSibling : li); }); }); });
   setupOwnAnswer(el);
   el.addEventListener('input', onFormChange); el.addEventListener('change', onFormChange);
 });
+
+/* ── doc-cases: behaviour that changes, one dated example per row (Situation · Example · Today · Planned) ── */
+define('doc-cases', (el) => { const cap = el.getAttribute('caption'); if (cap && !el.querySelector(':scope > .fig-cap')) el.append(h('div', { class: 'fig-cap' }, cap)); });
 
 /* ── generic: [data-ref] outside mocks, tables ── */
 function upgradeWithin(root) { $$('doc-code, doc-flow, doc-seq, doc-schema, doc-tree, doc-calls, doc-mock, doc-shot, doc-quote', root).forEach((el) => { const d = defs.find(([t]) => t === el.tagName.toLowerCase()); if (d && !el._nw) { el._nw = true; d[1](el); } }); }
@@ -2079,7 +2222,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   </details>
 </header>
 <main>
-<doc-plan open="0">
+<doc-plan open="0" size="small">
   <doc-claim>
     <p>The user can add a book to a reading list.</p>
     <doc-mock frame="none" w="400" caption="This demo shows a proposed form in a fictional app."><template>
@@ -2111,8 +2254,9 @@ function orderBooks(books: Book[], order: ListOrder): Book[] {
       </doc-code>
       <doc-ask id="order">
         <p>Which order does the list use?</p>
-        <label><input type="radio" name="order" value="newest" checked> Last added first <small>New books stay at the top.</small></label>
-        <label><input type="radio" name="order" value="title"> Title, A to Z <small>The list sorts books by title.</small></label>
+        <p class="why">The list is new, so nothing depends on its order yet. People add a book right before they read it.</p>
+        <label adds="No extra work"><input type="radio" name="order" value="newest" checked> Last added first <small>New books stay at the top.</small></label>
+        <label adds="Sort setting"><input type="radio" name="order" value="title"> Title, A to Z <small>The list sorts books by title.</small></label>
       </doc-ask>
     </doc-claim>
     <doc-claim>
@@ -2149,8 +2293,9 @@ function addBook(title: string, author: string): Book {
     </doc-mock>
     <doc-ask id="read-display">
       <p>Where does the list show read books?</p>
-      <label><input type="radio" name="readDisplay" value="all" checked> In the same list <small>The Read label marks each read book.</small></label>
-      <label><input type="radio" name="readDisplay" value="separate"> In a separate Read view <small>Add a Read tab beside the list.</small></label>
+      <p class="why">A long list mixes finished books with ones to read. A separate view hides them but adds a tab.</p>
+      <label adds="No extra work"><input type="radio" name="readDisplay" value="all" checked> In the same list <small>The Read label marks each read book.</small></label>
+      <label adds="Read tab"><input type="radio" name="readDisplay" value="separate"> In a separate Read view <small>Add a Read tab beside the list.</small></label>
     </doc-ask>
     <div data-if="readDisplay=separate"><doc-note tone="info">The Read tab holds all read books.</doc-note></div>
     <doc-claim>
