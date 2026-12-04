@@ -1,6 +1,6 @@
 # Review with the shared HTML plan UI
 
-The review renderer uses the same document UI as plans and other reports, including the masthead, hero, contents rail, nested numbered claims, comment buttons and response dock. Review adapts the recorded content only. Do not create a second skin, duplicate tokens, override shared CSS, replace the tree with disclosures, or remove the runtime's comment UI.
+The review renderer uses the same document UI as plans and other reports, including the masthead, hero, contents rail, open sections, comment buttons and response dock. Review adapts the recorded content only. Do not create a second skin, duplicate tokens, override shared CSS, hide content in disclosures, or remove the runtime's comment UI.
 
 ## Authoritative assets
 
@@ -29,15 +29,15 @@ Copy and edit source at the caller-resolved artifact destination. Pack that repo
 
 Use `header data-document-kind="Code review"` with the review title in `h1`, the complete verdict in `p.dek`, and recorded metadata in `dl.document-meta`. The verdict and its counts come from recorded open author findings, independently of annotations. Preserve subject-aware readiness and CI qualifications.
 
-Use one `doc-plan open="0"`. Each top-level `doc-claim` is an author finding, organized by affected behavior. Its first `p` shows stable R ID, exact symptom title, severity/status text, and recorded `SUSPECTED` / `pre-existing` exceptions. Set `id="R<n>"` on the claim; runtime-generated tree numbers supplement rather than replace these IDs. Use canonical `pill` classes (`red`, `amber`, neutral, `green`) without review-specific fill/outline overrides.
+In `main`, use an open “Review at a glance” section when needed for orientation, with a native table of recorded findings linked to each stable ID. Put the detailed findings under “Findings and evidence”. Use `article id="R<n>"` and an `h3` for the exact recorded symptom and severity/status labels. Organize by affected behavior, not by file or implementation step. Use canonical `pill` classes (`red`, `amber`, neutral, `green`) and keep recorded `SUSPECTED` / `pre-existing` labels visible.
 
-Colocate recorded Fix and optional Impact/Rule/status reason in a `doc-note`. A level-2 child states the recorded Cause and displays the exact `evidence` in one `doc-code lang="text"` exhibit, using the shared inert `script type="text/plain"` source wrapper. A level-3 child shows Where last, with the main location in `at` and all recorded locations in a plain-text exhibit. Recorded text is sufficient; do not manufacture code excerpts or trace steps. Use a code excerpt only when already present in approved evidence. No `src`, `ref`, source-reading call trees, or fresh repository reads during rendering.
+Colocate the recorded Fix and optional Impact, Rule or status reason in a shared `p.document-note`. Give Cause and Where visible `h4` labels, preserving their IDs when present. Show the exact recorded evidence in one `doc-code lang="text"` exhibit with an inert `script type="text/plain"` source wrapper. Where comes last with all recorded locations. Do not manufacture code excerpts or trace steps. Use a code excerpt only when already present in approved evidence. No `src`, `ref`, source-reading call trees or fresh repository reads during rendering.
 
-The shared runtime opens descendants when a claim is opened. It owns keyboard interaction, parent rows, contents, the persisted theme toggle, light print presentation and the response dock. Do not add review-specific expanders, filters, stats, severity sections, flat field lists, or theme/print scripts. Open parent rows stay in document flow.
+On re-review, keep each ID and render only the recorded delta. Put fixed, still open and new labels alongside the symptom. New is a round label derived from `round_found`; it does not replace the recorded status `open`. Keep no-longer-applies and its reason distinct. Omit dropped findings.
 
-On re-review, keep each ID and render only the recorded delta. Put fixed / still open / new labels inline on the finding row. New is a round label derived from `round_found`; it does not replace status `open`. Keep no-longer-applies and its reason distinct; omit dropped findings. Do not regroup the behavior tree into separate status sections.
+Finish with separate, open “For the team” and “Method and coverage” sections. Omit the Team section when empty. Preserve stable team IDs and source method coverage. If there are no author findings, say so in the opening section rather than rendering an empty list.
 
-Final auxiliary claims use `aux="team"` with “For the team” and `aux="method"` with “Method and coverage”. Arbitrary auxiliary labels are supported by the shared runtime and receive its auxiliary marker. Omit Team when empty. Preserve stable team IDs and source method coverage. If there are no author findings, state that before the tree; if there are no auxiliary claims either, omit an empty tree.
+The shared runtime supplies section navigation, comments, persisted theme, light print presentation and the response dock. Do not add expanders, filters, a separate status hierarchy or local theme/print scripts. Keep all report text and evidence in the reading flow.
 
 ## Annotations and evidence
 
@@ -47,6 +47,6 @@ Keep the shared comment buttons and response dock. Explain in Method that copied
 
 ## Verification
 
-Run the actual shared packer and inspect errors and warnings. Planning-only warnings can legitimately flag review titles and inline tags, more than five findings, missing `aux="scope"`, or `doc-note` content not counted as a planning exhibit. Report them; do not rewrite approved review text or relabel Method to silence them. Fix actual packing errors.
+Run the shared packer and inspect errors and warnings. Check that findings, evidence, locations and methodology are visible on page load. Do not rewrite approved review text or invent build decisions to satisfy a rendering convention.
 
 Compare source/packed review text and stable IDs. Check the packed CSS/JS match the canonical runtime, that no external runtime links remain, and that template JavaScript has no custom renderer. Check an isolated installed package can pack its copied source without the checkout. Regenerate the packed example whenever its source or shared runtime changes.

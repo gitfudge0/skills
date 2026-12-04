@@ -25,18 +25,86 @@
     <div><dt>Area</dt><dd>Composer and scheduled messages</dd></div>
   </dl>
   <doc-changes new="5" changed="4"></doc-changes>
-  <details class="thread"><summary>Why · 2 requests</summary>
-    <doc-quote via="prompt" from="the user">add send later to the composer. I need to be able to cancel it, and it must never go out early</doc-quote>
-    <doc-quote via="doc" from="support notes">people write replies at night and do not want them to arrive at night</doc-quote>
-  </details>
 </header>
 
-<main>
-<doc-plan size="bounded">
+<main data-plan-size="bounded">
+<section id="start" data-contents="Your part">
+  <div class="document-brief">
+    <h2>Your part</h2>
+    <ol>
+      <li><span><strong>Check the behaviour table.</strong> Confirm when a message sends, what cancellation does, and where failed mail goes.</span><small>Read</small></li>
+      <li><span><strong>Choose the outstanding policies.</strong> Set the limit, retry, failure notification and retention, then press Respond.</span><small>4 decisions</small></li>
+    </ol>
+  </div>
+  <p class="document-note"><strong>Context</strong> People write replies at night and want them delivered later. They need to be able to cancel while mail is waiting.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Area</th><th scope="col">Change</th><th scope="col">Waiting on</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Composer</th><td>Pick a send time without sending now.</td><td><a class="pill accent" href="#limit">Schedule limit</a></td></tr>
+      <tr><th scope="row">Scheduled</th><td>See waiting mail and edit, send now or cancel.</td><td>Nothing</td></tr>
+      <tr><th scope="row">Delivery</th><td>Send at the chosen time and keep failures in Scheduled.</td><td><a class="pill accent" href="#retry">Retry</a> <a class="pill accent" href="#notify">Notification</a></td></tr>
+      <tr><th scope="row">Storage</th><td>Keep a record after a message leaves Scheduled.</td><td><a class="pill accent" href="#keep">Retention</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
 
-<!-- ═════ 1 ═════ -->
-<doc-claim>
-  <p>The user can pick a time in the composer.</p>
+<section id="behaviour">
+  <h2>What changes</h2>
+  <p>PostBox adds scheduling alongside normal Send. The Scheduled folder shows what is still waiting and what failed.</p>
+  <doc-cases>
+    <table>
+      <thead><tr><th scope="col">Situation</th><th scope="col">Example</th><th scope="col">Today</th><th scope="col">Planned</th></tr></thead>
+      <tbody>
+        <tr><td>Pick a time in the composer</td><td>Notes from today, Monday at 8:00</td><td>Normal Send sends immediately.</td><td>Send later saves the message with a time. It does not send.</td></tr>
+        <tr><td>Find waiting mail</td><td>Notes from today and Invoice for March</td><td>No Scheduled folder.</td><td>A folder shows the user's scheduled mail, soonest first.</td></tr>
+        <tr><td>Cancel before sending starts</td><td>Cancel Notes from today before the worker claims it</td><td>No scheduled mail to cancel.</td><td>The message returns to Drafts. If the worker claimed it first, PostBox reports that it is too late to cancel.</td></tr>
+        <tr><td>The mail server refuses a message</td><td>Notes from today is not sent.</td><td>A failed send waits for the user.</td><td>Keep it in Scheduled. Apply the chosen <a href="#retry">retry</a> and <a href="#notify">notification</a> policies.</td></tr>
+      </tbody>
+    </table>
+  </doc-cases>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <p>Four policies affect the build. The marked options are recommendations.</p>
+  <doc-ask id="limit">
+    <p>How many scheduled messages per user?</p>
+    <p class="why">Each scheduled message holds a worker slot at its send time. The busiest user today keeps 30 drafts.</p>
+    <label adds="No extra work"><input type="radio" name="limit" value="50" checked> 50</label>
+    <label adds="Paged list"><input type="radio" name="limit" value="500"> 500</label>
+    <label adds="Paged list; Worker sharding"><input type="radio" name="limit" value="none"> No limit</label>
+  </doc-ask>
+
+  <p>Retry controls what happens to a message after a failed send.</p>
+  <doc-ask id="retry">
+    <p>Should a failed send retry on its own?</p>
+    <p class="why">Today a failed send waits for the user. A provider outage at night fails every message due then.</p>
+    <label adds="Retry worker; attempts column"><input type="radio" name="retry" value="3" checked> Yes, 3 times, 5 minutes apart <small>Most outages clear before the third try.</small></label>
+    <label adds="No extra work"><input type="radio" name="retry" value="no"> No <small>the user presses “Try again”</small></label>
+  </doc-ask>
+
+  <p>Notification controls how someone discovers that a message was not sent.</p>
+  <doc-ask id="notify">
+    <p>How is the user told?</p>
+    <p class="why">A failed message sits in Scheduled with nothing pointing at it. Users found out only when a reply never came.</p>
+    <label adds="Banner in Scheduled"><input type="radio" name="notify" value="app" checked> In the app only</label>
+    <label adds="Banner; Email template"><input type="radio" name="notify" value="both"> In the app and by email <small>The user hears even when the app is closed.</small></label>
+    <label adds="No extra work"><input type="radio" name="notify" value="none"> Not at all <small>Skip the failure notification.</small></label>
+  </doc-ask>
+
+  <p>Retention applies to records for messages that already left the Scheduled folder.</p>
+  <doc-ask id="keep">
+    <p>How long do sent and cancelled rows stay?</p>
+    <p class="why">Sent mail is already in Sent, so these rows only explain what happened. They grow by every scheduled message.</p>
+    <label adds="Nightly cleanup job"><input type="radio" name="keep" value="30" checked> 30 days, then deleted <small>Long enough to answer "did it go?"</small></label>
+    <label adds="No extra work"><input type="radio" name="keep" value="forever"> Forever <small>The table grows without bound.</small></label>
+  </doc-ask>
+</section>
+
+<section id="flows">
+  <h2>How it works</h2>
+  <h3>Schedule from the composer</h3>
+  <p>Choose one of the suggested times or pick a date and time. The <a href="#create-scheduled">endpoint sketch</a> shows what gets saved.</p>
   <doc-mock frame="none" w="440"><template>
 <div class="ui">
   <div class="ln">To <b>dana@example.com</b></div>
@@ -47,134 +115,19 @@
 </div></template>
     <doc-pin ref="later" title="New button">Send is unchanged.</doc-pin>
   </doc-mock>
-
-  <doc-claim>
-    <p>“Send later” saves the message with a time. It does not send.</p>
-    <doc-calls title="Scheduling" caption="Tap the second call to open its code.">
-<script type="text/plain">
-~ <Composer/>                                  @ web/src/composer/Composer.tsx:41
-  english: Show the message composer
-+   <**SendLaterMenu**/>                       @ web/src/composer/SendLaterMenu.tsx:12
-  english: Show the new Send later menu
-+     POST /api/scheduled                      @ web/src/api/scheduled.ts:9
-  english: Ask the server to schedule the message
-+ **createScheduled**(req)                     @ server/src/scheduled/routes.ts:18
-  english: Handle the scheduling request
-+   **assertUnderLimit**(userId)               @ server/src/scheduled/limits.ts:6
-  english: Check that the user is below the scheduling limit
-+   **buildScheduled**(body, session)          @ server/src/scheduled/build.ts:10
-  english: Build the scheduled message from the request and session
-+   insert into scheduled_messages             @ server/src/scheduled/store.ts:22
-  english: Save the scheduled message
-</script>
-    </doc-calls>
-    <doc-claim at="server/src/scheduled/routes.ts:18">
-      <p><b>routes.ts:18</b> · createScheduled()</p>
-      <doc-code title="routes.ts · sketch" lang="ts">
-<script type="text/plain">
-export async function createScheduled(req: Request) {
-  const session = requireSession(req)
-  await assertUnderLimit(session.userId)        // throws at 50
-  const row = buildScheduled(await req.json(), session)
-  await store.insert(row)
-  return json({ id: row.id, sendAt: row.sendAt }, 201)
-}
-</script>
-      </doc-code>
-    </doc-claim>
-  </doc-claim>
-
-  <doc-claim>
-    <p>The server sets the owner and the status. The client cannot.</p>
-    <doc-code title="build.ts · sketch" lang="ts" hl="4-5">
-<script type="text/plain">
-export function buildScheduled(body: Body, session: Session): Scheduled {
-  return {
-    id: randomUUID(),
-    userId: session.userId,
-    status: 'scheduled',
-    sendAt: toUtc(body.sendAt, session.timeZone),
-    message: pick(body, ['to', 'subject', 'html']),
-    attempts: 0,
-  }
-}
-</script>
-      <doc-pin line="5" title="From the session, never from the body"></doc-pin>
-    </doc-code>
-  </doc-claim>
-
-  <doc-claim>
-    <p>A user can hold 50 scheduled messages at most.</p>
-    <doc-code title="limits.ts · sketch" lang="ts">
-<script type="text/plain">
-export async function assertUnderLimit(userId: string) {
-  if (await store.countScheduled(userId) >= 50) throw new LimitError(50)
-}
-</script>
-    </doc-code>
-    <doc-ask id="limit">
-      <p>How many scheduled messages per user?</p>
-      <p class="why">Each scheduled message holds a worker slot at its send time. The busiest user today keeps 30 drafts.</p>
-      <div class="opts-row">
-        <label adds="No extra work"><input type="radio" name="limit" value="50" checked> 50</label>
-        <label adds="Paged list"><input type="radio" name="limit" value="500"> 500</label>
-        <label adds="Paged list; Worker sharding"><input type="radio" name="limit" value="none"> No limit</label>
-      </div>
-    </doc-ask>
-  </doc-claim>
-</doc-claim>
-
-<!-- ═════ 2 ═════ -->
-<doc-claim>
-  <p>The user sees and changes scheduled messages in one list.</p>
+  <h3>Manage a scheduled message</h3>
+  <p>Edit, Send now and Cancel work until the message starts sending.</p>
   <doc-mock frame="none" w="440"><template>
 <div class="ui">
   <div class="hd">Scheduled <small>2</small></div>
   <div class="row"><b>Notes from today</b><span class="t">Mon 8:00</span><small>to dana@example.com</small><span></span><span class="acts" data-ref="acts">Edit · Send now · Cancel</span></div>
   <div class="row"><b>Invoice for March</b><span class="t">Apr 1, 9:30</span><small>to billing@example.com</small></div>
 </div></template>
-    <doc-pin ref="acts" anchor="r" offset="14,0" title="Three actions">See 2.2.</doc-pin>
+    <doc-pin ref="acts" anchor="r" offset="14,0" title="Three actions">Available while the message is waiting.</doc-pin>
   </doc-mock>
-
-  <doc-claim>
-    <p>A new folder lists them, soonest first.</p>
-    <doc-calls title="The list" caption="One query. It reads only this user's rows.">
-<script type="text/plain">
-~ <Sidebar/>                                   @ web/src/nav/Sidebar.tsx:30
-  english: Show the sidebar
-+   <**ScheduledFolder**/>                     @ web/src/scheduled/ScheduledFolder.tsx:14
-  english: Show the new Scheduled folder
-+     GET /api/scheduled                       @ web/src/api/scheduled.ts:21
-  english: Ask the server for scheduled messages
-+ **listScheduled**(req)                       @ server/src/scheduled/routes.ts:34
-  english: Handle the scheduled message list request
-+   select … where user_id = $1 order by send_at   @ server/src/scheduled/store.ts:40
-  english: Read this user’s messages, soonest first
-</script>
-    </doc-calls>
-  </doc-claim>
-
-  <doc-claim>
-    <p>Three actions work on a message until it starts to send.</p>
-    <doc-calls title="Actions" caption="Each one checks the status first.">
-<script type="text/plain">
-+ <**ScheduledRow**/>                          @ web/src/scheduled/ScheduledRow.tsx:9
-  english: Show a scheduled message row
-+   Edit → PATCH /api/scheduled/:id            @ server/src/scheduled/routes.ts:48
-  english: Update the scheduled message
-+   Send now → **sendNow**(id)                 @ server/src/scheduled/routes.ts:66
-  english: Send the message now
-+   Cancel → **cancelScheduled**(id)           @ server/src/scheduled/routes.ts:80
-  english: Cancel the scheduled message
-</script>
-    </doc-calls>
-  </doc-claim>
-</doc-claim>
-
-<!-- ═════ 3 ═════ -->
-<doc-claim>
-  <p>A message is sent only at its time. A failed send is kept.</p>
-  <doc-machine name="msg" caption="Dashed green is proposed.">
+  <h3>Follow a message through sending</h3>
+  <p>The worker sends only when the scheduled time arrives. A failed send stays available in Scheduled. See the <a href="#claim-due">due-message sketch</a>.</p>
+  <doc-machine name="msg" caption="Dashed green follows the proposed retry policy.">
 <script type="text/plain">
 machine msg initial scheduled
 state scheduled   # Saved. Waiting for its time.
@@ -192,17 +145,138 @@ sending   -fail->   failed    : error
 scheduled -cancel-> cancelled : Cancel
 failed    -cancel-> cancelled : Cancel
 + failed  -retry->  sending   : retry ×3
-</script>
-    <div data-state="scheduled"><doc-mock frame="none" w="400"><template><div class="ui"><div class="row"><b>Notes from today</b><span class="t">Mon 8:00</span><small>to dana@example.com</small><span></span><span class="acts">Edit · Send now · Cancel</span></div></div></template></doc-mock></div>
-    <div data-state="sending"><doc-mock frame="none" w="400"><template><div class="ui"><div class="row"><b>Notes from today</b><span class="dim">Sending…</span><small>to dana@example.com</small></div></div></template></doc-mock></div>
-    <div data-state="sent"><doc-mock frame="none" w="400"><template><div class="ui"><div class="hd">Sent</div><div class="row"><b>Notes from today</b><span class="ok">Mon 8:00</span><small>to dana@example.com</small></div></div></template></doc-mock></div>
-    <div data-state="failed"><doc-mock frame="none" w="400"><template><div class="ui"><div class="row"><b>Notes from today</b><span class="bad">Not sent</span><small>The mail server refused it.</small><span></span><span class="acts">Try again · Cancel</span></div></div></template></doc-mock></div>
-    <div data-state="cancelled"><doc-mock frame="none" w="400"><template><div class="ui"><div class="hd">Drafts</div><div class="row"><b>Notes from today</b><span class="dim">draft</span><small>to dana@example.com</small></div></div></template></doc-mock></div>
+  </script>
   </doc-machine>
+  <div class="document-columns">
+    <div><h4>Scheduled</h4><doc-mock frame="none" w="400"><template><div class="ui"><div class="row"><b>Notes from today</b><span class="t">Mon 8:00</span><small>to dana@example.com</small><span></span><span class="acts">Edit · Send now · Cancel</span></div></div></template></doc-mock></div>
+    <div><h4>Sending</h4><doc-mock frame="none" w="400"><template><div class="ui"><div class="row"><b>Notes from today</b><span class="dim">Sending…</span><small>to dana@example.com</small></div></div></template></doc-mock></div>
+    <div><h4>Sent</h4><doc-mock frame="none" w="400"><template><div class="ui"><div class="hd">Sent</div><div class="row"><b>Notes from today</b><span class="ok">Mon 8:00</span><small>to dana@example.com</small></div></div></template></doc-mock></div>
+    <div><h4>Failed</h4><doc-mock frame="none" w="400"><template><div class="ui"><div class="row"><b>Notes from today</b><span class="bad">Not sent</span><small>The mail server refused it.</small><span></span><span class="acts">Try again · Cancel</span></div></div></template></doc-mock></div>
+    <div><h4>Cancelled</h4><doc-mock frame="none" w="400"><template><div class="ui"><div class="hd">Drafts</div><div class="row"><b>Notes from today</b><span class="dim">draft</span><small>to dana@example.com</small></div></div></template></doc-mock></div>
+  </div>
+  <h3>Show a failed message</h3>
+  <p>The mock shows the recommended retry and in-app notification policies.</p>
+  <doc-mock frame="none" w="400"><template>
+<div class="ui"><div class="row"><span><span class="bad">Not sent</span> · Notes from today</span><span class="dim">8:16</span><small>We tried 3 times. It is in Scheduled.</small></div></div></template>
+  </doc-mock>
+</section>
 
-  <doc-claim>
+<section id="scope">
+  <h2>Scope</h2>
+  <div class="document-panel document-columns">
+    <div><h3>In scope</h3><ul><li>Schedule one message for one time.</li><li>List, edit, send now or cancel scheduled mail.</li><li>Record failures and apply the selected retry and notification policies.</li></ul></div>
+    <div><h3>Out of scope</h3><ul><li>No changes to normal Send or the mail provider. Call <code>sendMessage()</code> as it is.</li><li>Drafts keep their own table.</li><li>No recurring sends.</li></ul></div>
+  </div>
+</section>
+
+<section id="risks">
+  <h2>Risks and checks</h2>
+  <ul>
+    <li><strong>Early delivery.</strong> Check that the worker only claims messages whose send time has arrived, including when the session time is converted to UTC.</li>
+    <li><strong>Duplicate delivery.</strong> Check that two workers cannot claim the same row.</li>
+    <li><strong>Cancel racing with send.</strong> Check both outcomes, including the response when the message is already sending.</li>
+    <li><strong>Other users' mail.</strong> Check that scheduling sets the owner from the session and the folder reads only that owner's rows.</li>
+    <li><strong>Provider failure.</strong> Check that failed mail stays in Scheduled and follows the selected retry and notification policies.</li>
+  </ul>
+  <p>These are planned checks. The code and paths below are sketches.</p>
+</section>
+
+<section id="builder" data-reading="build">
+  <h2>For the builder</h2>
+  <div class="document-panel">
+    <h3>Scheduling endpoint and limits</h3>
+    <p>“Send later” saves the message with a time. It does not send.</p>
+  <doc-calls title="Scheduling" caption="The server validates and saves the request.">
+<script type="text/plain">
+~ <Composer/>                                  @ web/src/composer/Composer.tsx:41
+  english: Show the message composer
++   <**SendLaterMenu**/>                       @ web/src/composer/SendLaterMenu.tsx:12
+  english: Show the new Send later menu
++     POST /api/scheduled                      @ web/src/api/scheduled.ts:9
+  english: Ask the server to schedule the message
++ **createScheduled**(req)                     @ server/src/scheduled/routes.ts:18
+  english: Handle the scheduling request
++   **assertUnderLimit**(userId)               @ server/src/scheduled/limits.ts:6
+  english: Check that the user is below the scheduling limit
++   **buildScheduled**(body, session)          @ server/src/scheduled/build.ts:10
+  english: Build the scheduled message from the request and session
++   insert into scheduled_messages             @ server/src/scheduled/store.ts:22
+  english: Save the scheduled message
+</script>
+  </doc-calls>
+    <h4 id="create-scheduled"><code>routes.ts:18</code> · createScheduled()</h4>
+  <doc-code title="routes.ts · sketch" lang="ts">
+<script type="text/plain">
+export async function createScheduled(req: Request) {
+  const session = requireSession(req)
+  await assertUnderLimit(session.userId)        // throws at 50
+  const row = buildScheduled(await req.json(), session)
+  await store.insert(row)
+  return json({ id: row.id, sendAt: row.sendAt }, 201)
+}
+</script>
+  </doc-code>
+    <h4>Ownership and initial status</h4>
+    <p>The server sets the owner and the status. The client cannot.</p>
+  <doc-code title="build.ts · sketch" lang="ts" hl="4-5">
+<script type="text/plain">
+export function buildScheduled(body: Body, session: Session): Scheduled {
+  return {
+    id: randomUUID(),
+    userId: session.userId,
+    status: 'scheduled',
+    sendAt: toUtc(body.sendAt, session.timeZone),
+    message: pick(body, ['to', 'subject', 'html']),
+    attempts: 0,
+  }
+}
+</script>
+      <doc-pin line="5" title="From the session, never from the body"></doc-pin>
+  </doc-code>
+    <h4>Schedule limit</h4>
+    <p>The recommended limit is 50 waiting messages per user.</p>
+  <doc-code title="limits.ts · sketch" lang="ts">
+<script type="text/plain">
+export async function assertUnderLimit(userId: string) {
+  if (await store.countScheduled(userId) >= 50) throw new LimitError(50)
+}
+</script>
+  </doc-code>
+  </div>
+  <div class="document-panel">
+    <h3>List and update waiting mail</h3>
+    <p>Read only the user's rows, then check status before any of the three actions.</p>
+  <doc-calls title="The list" caption="One query. It reads only this user's rows.">
+<script type="text/plain">
+~ <Sidebar/>                                   @ web/src/nav/Sidebar.tsx:30
+  english: Show the sidebar
++   <**ScheduledFolder**/>                     @ web/src/scheduled/ScheduledFolder.tsx:14
+  english: Show the new Scheduled folder
++     GET /api/scheduled                       @ web/src/api/scheduled.ts:21
+  english: Ask the server for scheduled messages
++ **listScheduled**(req)                       @ server/src/scheduled/routes.ts:34
+  english: Handle the scheduled message list request
++   select … where user_id = $1 order by send_at   @ server/src/scheduled/store.ts:40
+  english: Read this user’s messages, soonest first
+</script>
+  </doc-calls>
+  <doc-calls title="Actions" caption="Each one checks the status first.">
+<script type="text/plain">
++ <**ScheduledRow**/>                          @ web/src/scheduled/ScheduledRow.tsx:9
+  english: Show a scheduled message row
++   Edit → PATCH /api/scheduled/:id            @ server/src/scheduled/routes.ts:48
+  english: Update the scheduled message
++   Send now → **sendNow**(id)                 @ server/src/scheduled/routes.ts:66
+  english: Send the message now
++   Cancel → **cancelScheduled**(id)           @ server/src/scheduled/routes.ts:80
+  english: Cancel the scheduled message
+</script>
+  </doc-calls>
+  </div>
+  <div class="document-panel">
+    <h3>Worker, cancellation and retry</h3>
     <p>A worker claims due messages once a minute.</p>
-    <doc-calls title="The worker" caption="The existing send function is called, not changed.">
+  <doc-calls title="The worker" caption="The existing send function is called, not changed.">
 <script type="text/plain">
 + **runScheduledSends**()                      @ server/src/scheduled/worker.ts:12
   english: Run the scheduled send worker
@@ -215,10 +289,9 @@ failed    -cancel-> cancelled : Cancel
 +   else markFailed(id, error)                 @ server/src/scheduled/store.ts:82
   english: Mark the message as failed if sending fails
 </script>
-    </doc-calls>
-    <doc-claim at="server/src/scheduled/store.ts:58">
-      <p><b>store.ts:58</b> · claimDue()</p>
-      <doc-code title="store.ts · sketch" lang="sql">
+  </doc-calls>
+    <h4 id="claim-due"><code>store.ts:58</code> · claimDue()</h4>
+  <doc-code title="store.ts · sketch" lang="sql">
 <script type="text/plain">
 UPDATE scheduled_messages SET status = 'sending'
 WHERE id IN (
@@ -230,69 +303,38 @@ WHERE id IN (
 RETURNING *;
 </script>
         <doc-pin line="6" title="Two workers never claim the same row"></doc-pin>
-      </doc-code>
-    </doc-claim>
-  </doc-claim>
-
-  <doc-claim>
+  </doc-code>
+    <h4>Cancel before the claim</h4>
     <p>Cancel wins if it lands before the worker's claim.</p>
-    <doc-code title="store.ts · sketch" lang="sql">
+  <doc-code title="store.ts · sketch" lang="sql">
 <script type="text/plain">
 UPDATE scheduled_messages SET status = 'cancelled'
 WHERE id = $1 AND user_id = $2 AND status IN ('scheduled', 'failed')
 RETURNING id;   -- no row back: too late, tell the user
 </script>
-    </doc-code>
-  </doc-claim>
-
-  <doc-claim>
-    <p>A failed send is tried again, then left for the user.</p>
-    <doc-calls title="Retry" caption="The same worker picks it up.">
+  </doc-code>
+    <h4>Failed delivery</h4>
+    <p>With the proposed retry policy, a failed send is tried again, then left for the user.</p>
+  <doc-calls title="Retry" caption="The same worker picks it up.">
 <script type="text/plain">
 ~ runScheduledSends()                          @ server/src/scheduled/worker.ts:12
   english: Run the scheduled send worker
 ?   claimRetries(now)                          @ server/src/scheduled/store.ts:96   -- attempts < 3, 5 minutes apart
   english: Claim messages that are due for retry
 </script>
-    </doc-calls>
-    <doc-ask id="retry">
-      <p>Should a failed send retry on its own?</p>
-      <p class="why">Today a failed send waits for the user. A provider outage at night fails every message due then.</p>
-      <label adds="Retry claim; attempts column"><input type="radio" name="retry" value="3" checked> Yes, 3 times, 5 minutes apart <small>Most outages clear before the third try.</small></label>
-      <label adds="No extra work"><input type="radio" name="retry" value="no"> No <small>the user presses “Try again”</small></label>
-    </doc-ask>
-  </doc-claim>
-</doc-claim>
-
-<!-- ═════ 4 ═════ -->
-<doc-claim>
-  <p>The user is told when a scheduled message fails.</p>
-  <doc-mock frame="none" w="400"><template>
-<div class="ui"><div class="row"><span><span class="bad">Not sent</span> · Notes from today</span><span class="dim">8:16</span><small>We tried 3 times. It is in Scheduled.</small></div></div></template>
-  </doc-mock>
-  <doc-ask id="notify">
-    <p>How is the user told?</p>
-    <p class="why">A failed message sits in Scheduled with nothing pointing at it. Users found out only when a reply never came.</p>
-    <label adds="Banner in Scheduled"><input type="radio" name="notify" value="app" checked> In the app only</label>
-    <label adds="Banner; Email template"><input type="radio" name="notify" value="both"> In the app and by email <small>The user hears even when the app is closed.</small></label>
-    <label adds="No extra work"><input type="radio" name="notify" value="none"> Not at all <small>claim 4 goes</small></label>
-  </doc-ask>
-  <doc-claim>
-    <p>The last failed try adds one notification.</p>
-    <doc-calls title="Notify" caption="Uses the notifications that exist today.">
+  </doc-calls>
+    <p>With the proposed notification policy, the last failed try adds one notification.</p>
+  <doc-calls title="Notify" caption="Uses the notifications that exist today.">
 <script type="text/plain">
 ~ markFailed(id, error)                        @ server/src/scheduled/store.ts:82
   english: Mark the message as failed
 +   if (attempts >= 3) notify(userId, …)       @ server/src/notify/notify.ts:15
   english: Notify the user after the third failed attempt
 </script>
-    </doc-calls>
-  </doc-claim>
-</doc-claim>
-
-<!-- ═════ shared · not changing ═════ -->
-<doc-claim aux="shared">
-  <p>Shared: one new table.</p>
+  </doc-calls>
+  </div>
+  <div class="document-panel">
+    <h3>Shared scheduled messages table</h3>
   <doc-schema id="table" lang="sql" title="migrations/0042_scheduled_messages.sql" caption="Times are stored in UTC.">
 <script type="text/plain">
 CREATE TABLE scheduled_messages (
@@ -309,24 +351,11 @@ CREATE TABLE scheduled_messages (
 CREATE INDEX scheduled_due ON scheduled_messages (status, send_at);
 </script>
   </doc-schema>
-  <doc-ask id="keep">
-    <p>How long do sent and cancelled rows stay?</p>
-    <p class="why">Sent mail is already in Sent, so these rows only explain what happened. They grow by every scheduled message.</p>
-    <label adds="Nightly cleanup job"><input type="radio" name="keep" value="30" checked> 30 days, then deleted <small>Long enough to answer "did it go?"</small></label>
-    <label adds="No extra work"><input type="radio" name="keep" value="forever"> Forever <small>The table grows without bound.</small></label>
-  </doc-ask>
-</doc-claim>
-
-<doc-claim aux="scope">
-  <p>Not changing: normal send, drafts, the mail provider.</p>
-  <ul>
-    <li><code>sendMessage()</code> is called as it is.</li>
-    <li>Drafts keep their own table.</li>
-    <li>No recurring sends. One message, one time.</li>
-  </ul>
-</doc-claim>
-
-</doc-plan>
+  </div>
+  <h3>Original requests</h3>
+  <doc-quote via="prompt" from="the user">add send later to the composer. I need to be able to cancel it, and it must never go out early</doc-quote>
+  <doc-quote via="doc" from="support notes">people write replies at night and do not want them to arrive at night</doc-quote>
+</section>
 </main>
 </body>
 </html>

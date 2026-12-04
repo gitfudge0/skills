@@ -96,8 +96,7 @@ def render(answers=None, gap_status="open", gap_fields=None):
 class GapReportTests(unittest.TestCase):
     def test_native_runtime_packs_without_external_assets(self):
         source = TEMPLATE.read_text()
-        self.assertIn('<doc-plan id="app"', source)
-        self.assertIn('doc-claim id=', source)
+        self.assertIn('<main id="app">', source)
         self.assertIn('data-document-kind="Gap analysis"', source)
         self.assertIn('class="document-meta"', source)
         self.assertNotIn('<nav>', source)
@@ -113,6 +112,18 @@ class GapReportTests(unittest.TestCase):
             self.assertNotRegex(html, r'<script[^>]+src=')
             self.assertNotRegex(html, r'<link[^>]+href=')
             self.assertIn(r'\u003c/script>', html)
+
+    def test_sections_and_evidence_are_in_the_open_reading_flow(self):
+        html = render()
+        self.assertEqual(re.findall(r'<section id="([^"]+)"', html), [
+            'overview', 'contradictions', 'flows', 'register', 'assumptions', 'questions', 'scope',
+        ])
+        self.assertNotRegex(html, r'<(?:doc-plan|doc-claim|details|summary)\b|\s(?:hidden|collapsed)(?=\s|=|>)')
+        self.assertRegex(html, r'<section id="register"[^>]*>\s*<h2>Gap register')
+        self.assertIn('<tr id="GAP-1"', html)
+        self.assertIn('<tr id="Q-1"', html)
+        self.assertIn('Missing contract', html)
+        self.assertIn('Import supported?', html)
 
     def test_closed_and_accepted_gaps_are_not_counted_as_open(self):
         for status in ["closed", "accepted"]:

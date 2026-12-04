@@ -28,7 +28,6 @@ class ReportExamplesTests(unittest.TestCase):
             with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temp:
                 source = ROOT / source_path
                 text = source.read_text()
-                self.assertIn('<doc-plan', text)
                 self.assertRegex(text, rf'<header\b[^>]*data-document-kind="{re.escape(kind)}"')
                 self.assertIn('class="document-meta"', text)
                 if kind != 'Implementation plan':
@@ -43,9 +42,13 @@ class ReportExamplesTests(unittest.TestCase):
                 self.assertIn((RUNTIME / 'htmlplan.css').read_text().strip(), packed)
                 self.assertIn((RUNTIME / 'htmlplan.js').read_text().strip(), packed)
                 self.assertNotRegex(packed, r'<(?:link|script)\b[^>]*(?:href|src)=')
-                content = text[text.index('<doc-plan'):text.index('</doc-plan>') + len('</doc-plan>')]
+                content = re.search(r'<main\b[^>]*>[\s\S]*?</main>', text)[0]
+                self.assertRegex(content, r'<section\b[^>]*\bid="[^"]+"[^>]*>\s*<h2\b')
+                self.assertNotRegex(content, r'<(?:doc-plan|doc-claim|details|summary)\b|\s(?:hidden|collapsed)(?=\s|=|>)')
                 self.assertIn(content, packed)
-                self.assertEqual(re.findall(r'<doc-claim\b[^>]*\bid="([^"]+)"', text), re.findall(r'<doc-claim\b[^>]*\bid="([^"]+)"', packed))
+                for tag in ('section', 'article', 'h3', 'h4'):
+                    ids = rf'<{tag}\b[^>]*\bid="([^"]+)"'
+                    self.assertEqual(re.findall(ids, text), re.findall(ids, packed))
 
     def test_installed_packer_resolves_assets_without_source_tree(self):
         for module in ('test-plan', 'decision-room'):
@@ -68,7 +71,7 @@ class ReportExamplesTests(unittest.TestCase):
         packed = ROOT / 'modules/test-plan/assets/example.html'
         for path in (source, packed):
             text = path.read_text()
-            cases = re.findall(r'<doc-claim id="((?:R|U|I|E)\d+)">(.*?)</doc-claim>', text, re.S)
+            cases = re.findall(r'<article id="((?:R|U|I|E)\d+)">(.*?)</article>', text, re.S)
             self.assertEqual({key for key, _ in cases}, {'R1', 'R2', 'R3', 'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U7', 'I1', 'E1', 'E2', 'E3'})
             rows = dict(cases)
             self.assertIn('FAIL', rows['U2'])
@@ -81,6 +84,24 @@ class ReportExamplesTests(unittest.TestCase):
             self.assertIn('id="gaps"', text)
             self.assertIn('id="out-of-scope"', text)
             self.assertIn('Fictional', text)
+            coverage = re.findall(
+                r'<tr><td><a href="#(regression|unit|integration|e2e)">[^<]+</a></td>'
+                r'<td>(\d+)</td><td>(\d+)</td><td>(\d+)</td></tr>', text
+            )
+            self.assertEqual([row[0] for row in coverage], ['regression', 'unit', 'integration', 'e2e'])
+            self.assertEqual([sum(int(row[i]) for row in coverage) for i in (1, 2, 3)],
+                             [10, 1, 3])
+
+    def test_review_findings_have_open_cause_evidence_and_locations(self):
+        source = (ROOT / 'fudge-review/assets/example-review.src.html').read_text()
+        findings = dict(re.findall(r'<article id="(R\d+)">(.*?)</article>', source, re.S))
+        self.assertEqual(set(findings), {'R1', 'R2', 'R3', 'R4'})
+        for finding_id, content in findings.items():
+            self.assertIn(f'<h4 id="{finding_id}-cause">Cause</h4>', content)
+            self.assertIn(f'<h4 id="{finding_id}-where">Where</h4>', content)
+            self.assertIn('<script type="text/plain">', content)
+        self.assertIn('SUSPECTED', findings['R3'])
+        self.assertIn('pre-existing', findings['R4'])
 
     def test_decision_recommendation_precedes_simulation(self):
         for name in ('example.src.html', 'example.html'):

@@ -19,8 +19,6 @@
 .badge { font-size: 12px; background: var(--green-soft); padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
 .done { color: var(--ink-3); }
 </style>
-
-
 </head>
 <body>
 <header data-document-kind="Implementation plan">
@@ -29,15 +27,66 @@
   <dl class="document-meta">
     <div><dt>Scope</dt><dd>Fictional sample plan</dd></div>
   </dl>
-  <details class="thread"><summary>Why · 1 request</summary>
-    <doc-quote via="prompt" from="the user">create a sample html plan file for me to see how it works</doc-quote>
-  </details>
 </header>
-<main>
-<doc-plan open="0" size="small">
-  <doc-claim>
-    <p>The user can add a book to a reading list.</p>
-    <doc-mock frame="none" w="400" caption="This demo shows a proposed form in a fictional app."><template>
+
+<main data-plan-size="small">
+<section id="start" data-contents="Your part">
+  <div class="document-brief">
+    <h2>Your part</h2>
+    <ol>
+      <li><span><strong>Check the behaviour table.</strong> Review each example.</span><small>Read</small></li>
+      <li><span><strong>Choose the order and read view.</strong> Press Respond to copy your answers.</span><small>2 decisions</small></li>
+    </ol>
+  </div>
+  <p class="document-note"><strong>Context</strong> Fictional example. Screens and code show proposals.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Area</th><th scope="col">Change</th><th scope="col">Waiting on</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Adding a book</th><td>Save a title and author in the reading list.</td><td><a class="pill accent" href="#order">List order</a></td></tr>
+      <tr><th scope="row">Marking a book as read</th><td>Update the book's read status without deleting it.</td><td><a class="pill accent" href="#read-display">Read view</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="behaviour">
+  <h2>What changes</h2>
+  <doc-cases>
+    <table>
+      <thead><tr><th scope="col">Situation</th><th scope="col">Example</th><th scope="col">Today</th><th scope="col">Planned</th></tr></thead>
+      <tbody>
+        <tr><td>Add a book</td><td><cite>A Walk in the Woods</cite> by Bill Bryson</td><td>No reading list in the demo.</td><td>The book is saved as To read.</td></tr>
+        <tr><td>Add without a title</td><td>A title containing only spaces</td><td>No add form.</td><td>The form displays “Enter a title.” without saving a book.</td></tr>
+        <tr><td>Finish a book</td><td><cite>The Secret Garden</cite> by Frances Hodgson Burnett</td><td>No read status.</td><td>The book becomes Read and stays in BookShelf. Its view depends on the <a href="#read-display">read view decision</a>.</td></tr>
+      </tbody>
+    </table>
+  </doc-cases>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <p>Choose the order of the list and where it shows completed books.</p>
+  <doc-ask id="order">
+    <p>Which order does the list use?</p>
+    <p class="why">The list is new, so nothing depends on its order yet. People add a book right before they read it.</p>
+    <label adds="No extra work"><input type="radio" name="order" value="newest" checked> Last added first <small>New books stay at the top.</small></label>
+    <label adds="Sort setting"><input type="radio" name="order" value="title"> Title, A to Z <small>The list sorts books by title.</small></label>
+  </doc-ask>
+
+  <p>Completed books stay saved in either view.</p>
+  <doc-ask id="read-display">
+    <p>Where does the list show read books?</p>
+    <p class="why">A long list mixes finished books with ones to read. A separate view hides them but adds a tab.</p>
+    <label adds="No extra work"><input type="radio" name="readDisplay" value="all" checked> In the same list <small>The Read label marks each read book.</small></label>
+    <label adds="Read tab"><input type="radio" name="readDisplay" value="separate"> In a separate Read view <small>Add a Read tab beside the list.</small></label>
+  </doc-ask>
+  <p class="document-note"><strong>If you choose a Read view</strong> The Read tab holds all read books.</p>
+</section>
+
+<section id="flows">
+  <h2>How it works</h2>
+  <h3>Add a book</h3>
+  <p>Enter the title and author, then use Add to list.</p>
+  <doc-mock frame="none" w="400" caption="This demo shows a proposed form in a fictional app."><template>
       <div class="ui">
         <div class="hd">BookShelf · Add a book</div>
         <div class="body">
@@ -48,32 +97,59 @@
       </div>
     </template>
       <doc-pin ref="add" title="One action">The form adds one book.</doc-pin>
-    </doc-mock>
-    <doc-claim>
-      <p>The list puts the last added book first.</p>
-      <doc-code title="List order · sketch" lang="ts" caption="This sketch shows both choices.">
-<script type="text/plain">
-type ListOrder = "newest" | "title";
+  </doc-mock>
+  <h3>Mark a book as read</h3>
+  <p>The read action updates the selected book. The Read label shows its new status.</p>
+  <doc-mock frame="none" w="400" caption="The Read label shows which book the user read."><template>
+      <div class="ui">
+        <div class="hd">My reading list · 2 books</div>
+        <div class="row"><span aria-hidden="true">☐</span><div class="book"><b>A Walk in the Woods</b><div class="meta">Bill Bryson</div></div><span class="badge">To read</span></div>
+        <div class="row" data-ref="read"><span aria-hidden="true">☑</span><div class="book done"><b>The Secret Garden</b><div class="meta">Frances Hodgson Burnett</div></div><span class="badge">Read</span></div>
+      </div>
+    </template>
+      <doc-pin ref="read" anchor="br" title="Read book">The book stays in the list.</doc-pin>
+  </doc-mock>
+</section>
 
-function orderBooks(books: Book[], order: ListOrder): Book[] {
-  const result = [...books];
-  if (order === "title") {
-    return result.sort((a, b) => a.title.localeCompare(b.title));
-  }
-  return result.sort((a, b) => b.addedAt - a.addedAt);
-}
+<section id="scope">
+  <h2>Scope</h2>
+  <div class="document-panel document-columns">
+    <div><h3>In scope</h3><ul><li>Add a book to the list.</li><li>Show its read status and keep it in BookShelf.</li></ul></div>
+    <div><h3>Out of scope</h3><ul><li>Accounts</li><li>Cloud storage</li><li>Book search</li></ul></div>
+  </div>
+</section>
+
+<section id="risks">
+  <h2>Risks and checks</h2>
+  <ul>
+    <li><strong>Blank input.</strong> Check that a title made only of spaces produces an error and no saved record.</li>
+    <li><strong>Changing the wrong book.</strong> Check that marking one book as read leaves the other books untouched.</li>
+    <li><strong>Long lists.</strong> Check the chosen order and the placement of read books against the selected options.</li>
+  </ul>
+  <p>Planned checks only. The code sketches do not run the app.</p>
+</section>
+
+<section id="builder" data-reading="build">
+  <h2>For the builder</h2>
+  <div class="document-panel">
+    <h3>Shared book record</h3>
+    <p>Both actions use the same record.</p>
+  <doc-schema id="book-record" lang="ts" title="Book record · sketch" caption="Press Edit to change this record.">
+<script type="text/plain">
+type Book = {
+  id: string;
+  title: string;
+  author: string;
+  read: boolean;
+  addedAt: number; // Unix time in milliseconds
+};
 </script>
-      </doc-code>
-      <doc-ask id="order">
-        <p>Which order does the list use?</p>
-        <p class="why">The list is new, so nothing depends on its order yet. People add a book right before they read it.</p>
-        <label adds="No extra work"><input type="radio" name="order" value="newest" checked> Last added first <small>New books stay at the top.</small></label>
-        <label adds="Sort setting"><input type="radio" name="order" value="title"> Title, A to Z <small>The list sorts books by title.</small></label>
-      </doc-ask>
-    </doc-claim>
-    <doc-claim>
-      <p>The form rejects an empty title.</p>
-      <doc-code title="Add a book · sketch" lang="ts" hl="3-4">
+  </doc-schema>
+  </div>
+  <div class="document-panel">
+    <h3>Validate and add a book</h3>
+    <p>The form rejects an empty title.</p>
+  <doc-code title="Add a book · sketch" lang="ts" hl="3-4">
 <script type="text/plain">
 function addBook(title: string, author: string): Book {
   const cleanTitle = title.trim();
@@ -89,30 +165,29 @@ function addBook(title: string, author: string): Book {
   };
 }
 </script>
-      </doc-code>
-    </doc-claim>
-  </doc-claim>
-  <doc-claim>
-    <p>The user can mark a book as read.</p>
-    <doc-mock frame="none" w="400" caption="The Read label shows which book the user read."><template>
-      <div class="ui">
-        <div class="hd">My reading list · 2 books</div>
-        <div class="row"><span aria-hidden="true">☐</span><div class="book"><b>A Walk in the Woods</b><div class="meta">Bill Bryson</div></div><span class="badge">To read</span></div>
-        <div class="row" data-ref="read"><span aria-hidden="true">☑</span><div class="book done"><b>The Secret Garden</b><div class="meta">Frances Hodgson Burnett</div></div><span class="badge">Read</span></div>
-      </div>
-    </template>
-      <doc-pin ref="read" anchor="br" title="Read book">The book stays in the list.</doc-pin>
-    </doc-mock>
-    <doc-ask id="read-display">
-      <p>Where does the list show read books?</p>
-      <p class="why">A long list mixes finished books with ones to read. A separate view hides them but adds a tab.</p>
-      <label adds="No extra work"><input type="radio" name="readDisplay" value="all" checked> In the same list <small>The Read label marks each read book.</small></label>
-      <label adds="Read tab"><input type="radio" name="readDisplay" value="separate"> In a separate Read view <small>Add a Read tab beside the list.</small></label>
-    </doc-ask>
-    <div data-if="readDisplay=separate"><doc-note tone="info">The Read tab holds all read books.</doc-note></div>
-    <doc-claim>
-      <p>The read action changes one book record.</p>
-      <doc-code title="Read action · sketch" lang="ts">
+  </doc-code>
+  </div>
+  <div class="document-panel">
+    <h3>Order the list</h3>
+    <p>The proposal puts the last added book first.</p>
+  <doc-code title="List order · sketch" lang="ts" caption="This sketch shows both choices.">
+<script type="text/plain">
+type ListOrder = "newest" | "title";
+
+function orderBooks(books: Book[], order: ListOrder): Book[] {
+  const result = [...books];
+  if (order === "title") {
+    return result.sort((a, b) => a.title.localeCompare(b.title));
+  }
+  return result.sort((a, b) => b.addedAt - a.addedAt);
+}
+</script>
+  </doc-code>
+  </div>
+  <div class="document-panel">
+    <h3>Update the read status</h3>
+    <p>The read action changes one book record.</p>
+  <doc-code title="Read action · sketch" lang="ts">
 <script type="text/plain">
 function setRead(books: Book[], id: string, read: boolean): Book[] {
   return books.map((book) => {
@@ -123,33 +198,11 @@ function setRead(books: Book[], id: string, read: boolean): Book[] {
   });
 }
 </script>
-      </doc-code>
-    </doc-claim>
-  </doc-claim>
-  <doc-claim aux="shared">
-    <p>Both actions use the same book record.</p>
-    <doc-schema id="book-record" lang="ts" title="Book record · sketch" caption="Press Edit to change this record.">
-<script type="text/plain">
-type Book = {
-  id: string;
-  title: string;
-  author: string;
-  read: boolean;
-  addedAt: number; // Unix time in milliseconds
-};
-</script>
-    </doc-schema>
-  </doc-claim>
-  <doc-claim aux="scope">
-    <p>This demo shows a plan for a fictional app.</p>
-    <ul>
-      <li>The mockups show proposed screens.</li>
-      <li>The code sketches do not run the app.</li>
-      <li>Accounts, cloud storage, and book search are outside this plan.</li>
-      <li>Open a claim. Choose an option. Press Respond to copy your answers.</li>
-    </ul>
-  </doc-claim>
-</doc-plan>
+  </doc-code>
+  </div>
+  <h3>Original request</h3>
+  <doc-quote via="prompt" from="the user">create a sample html plan file for me to see how it works</doc-quote>
+</section>
 </main>
 </body>
 </html>

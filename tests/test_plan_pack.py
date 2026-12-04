@@ -17,12 +17,48 @@ class PlanPackTests(unittest.TestCase):
         thread = '' if review else '<details class="thread"><summary>Why · 1 request</summary></details>'
         exhibit = exhibit or '<doc-mock frame="none" w="440"><template>Schedule</template></doc-mock>'
         page = f'<!doctype html><html><meta charset="utf-8"><link rel="stylesheet" href="htmlplan.css"><script src="htmlplan.js" defer></script><title>Message Plan</title><body><header><h1>{title}</h1>{thread}</header><main>{plan}<doc-claim><p>{prose or "Users can schedule messages."}</p>{exhibit}{asks}</doc-claim><doc-claim aux="scope"><p>Normal sending stays unchanged.</p><ul><li>Normal send</li></ul></doc-claim></doc-plan></main></body></html>'
+        result = self.lint_page(page)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result.stdout + result.stderr
+
+    def lint_page(self, page):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / 'plan.html'
             source.write_text(page)
-            result = subprocess.run(['node', str(PACK), str(source), '--lint-only'], capture_output=True, text=True)
+            return subprocess.run(['node', str(PACK), str(source), '--lint-only'], capture_output=True, text=True)
+
+    def sectioned(self, main, kind='Implementation plan', sizing=' data-plan-size="small"'):
+        return (f'<!doctype html><html><meta charset="utf-8"><link rel="stylesheet" href="htmlplan.css">'
+                f'<script src="htmlplan.js" defer></script><title>Scheduled Sends in PostBox</title>'
+                f'<body><header data-document-kind="{kind}"><h1>Schedule Sends in PostBox</h1></header>'
+                f'<main{sizing}>{main}</main></body></html>')
+
+    def test_open_plan_excludes_builder_from_its_decision_budget(self):
+        builder_text = ' '.join(['Validate the scheduled send result.'] * 180)
+        reading = '<section id="changes"><h2>What changes</h2><p>Users can schedule outgoing mail.</p></section>'
+        builder = f'<section id="builder" data-reading="build"><h2>For the builder</h2><p>{builder_text}</p></section>'
+        result = self.lint_page(self.sectioned(reading + builder))
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn('size="small" budget ~2 min', output)
+        self.assertNotIn('over the ~2 min budget', output)
+        slow = self.lint_page(self.sectioned(builder.replace(' id="builder" data-reading="build"', ' id="changes"')))
+        self.assertIn('over the ~2 min budget', slow.stdout + slow.stderr)
+
+    def test_open_documents_reject_fold_controls_but_allow_inert_examples(self):
+        examples = ('<doc-mock frame="none" w="440"><template>'
+                    '<details><summary>Product disclosure</summary>Product detail</details>'
+                    '</template></doc-mock><doc-code><script type="text/plain">'
+                    '<details>Sample markup</details></script></doc-code>')
+        base = '<section id="changes"><h2>What changes</h2>{}</section>'
+        result = self.lint_page(self.sectioned(base.format(examples), kind='Code review', sizing=''))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        return result.stdout + result.stderr
+        for fold in ('<details open><summary>Builder detail</summary>Text</details>',
+                     '<doc-code collapsed>folded example</doc-code>'):
+            with self.subTest(fold=fold):
+                report = self.lint_page(self.sectioned(base.format(fold), kind='Code review', sizing=''))
+                self.assertNotEqual(report.returncode, 0, report.stdout + report.stderr)
+                self.assertIn('open documents cannot fold content', report.stdout + report.stderr)
 
     def test_decision_warning_starts_at_six(self):
         for count in (0, 1, 5):

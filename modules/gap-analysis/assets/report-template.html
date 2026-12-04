@@ -14,13 +14,14 @@
 </head>
 <body>
 <header id="report-header" data-document-kind="Gap analysis"><h1>Gap analysis workshop</h1></header>
-<main><doc-plan id="app" open="1"></doc-plan></main>
+<main id="app"></main>
 <script>
 const DATA = __GAP_ANALYSIS_DATA__;
 const E = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const DC = {never:["r","fails silently"],late:["i","surfaces late"],mid:["","surfaces in test"],now:["","surfaces now"]};
 const PV = {stated:["","stated"],implied:["i","implied"],assumed:["r","bridged"]};
 const tag=(c,t)=>t?`<span class="pill ${{r:"red",i:"amber",f:"accent"}[c]||""}">${E(t)}</span>`:"";
+const row=(recordId,cls="")=>`<tr id="${E(recordId)}" class="${E(cls)}">`;
 
 /* ---------------- domain story diagram ---------------- */
 const CL={stated:"var(--accent)",implied:"var(--amber)",assumed:"var(--red)"};
@@ -108,20 +109,30 @@ function storySVG(flow,gm){
 }
 
 /* ---------------- sections ---------------- */
-function sec(id,num,label,note,title,intro,inner){
-  return `<doc-claim id="${E(id)}"${id==="changes"?' aux="changes"':""}>
-    <p>${E(title)}${note?` <span class="pill">${E(note)}</span>`:""}</p>
-    ${intro?`<doc-note>${intro}</doc-note>`:""}${inner}</doc-claim>`;
+function sec(id,title,note,intro,inner){
+  return `<section id="${E(id)}" data-contents="${E(title)}">
+    <h2>${E(title)}${note?` <span class="pill">${E(note)}</span>`:""}</h2>
+    ${intro?`<p class="document-note">${intro}</p>`:""}${inner}</section>`;
 }
 function hero(){
-  const m=DATA.meta||{}, reg=DATA.register||[];
+  const m=DATA.meta||{};
   const fields=[["Mode",m.mode||"run"],["Run",m.run_id],["Date",m.date]].filter(([,value])=>value);
   return `<h1>Gap analysis workshop</h1><p class="dek">${E(m.project||"Corpus review")} — reconstructed flows, gaps, and questions requiring human evidence.</p>
-    <dl class="document-meta">${fields.map(([label,value])=>`<div><dt>${label}</dt><dd>${E(value)}</dd></div>`).join("")}</dl>
-    <p>${tag("",((DATA.corpus||{}).doc_count||0)+" documents")} ${tag("",(DATA.flows||[]).length+" flows")} ${tag("",reg.length+" gaps")}
-    ${tag("r",reg.filter(g=>g.discovery_cost==="never").length+" fail silently")}
-    ${tag("",(DATA.assumptions||[]).filter(a=>a.importance==="high"&&!(a.sources||[]).length).length+" untested beliefs")}
-    ${tag("r",(DATA.questions||[]).filter(q=>(q.answerer||"UNASSIGNED")==="UNASSIGNED").length+" unrouted")}</p>`;
+    <dl class="document-meta">${fields.map(([label,value])=>`<div><dt>${label}</dt><dd>${E(value)}</dd></div>`).join("")}</dl>`;
+}
+function overview(){
+  const reg=DATA.register||[];
+  return sec("overview","Overview","","",`<div class="document-brief">
+    <p>Your part</p><ol>
+      <li><span><strong>Check the direct contradictions.</strong> They do not depend on reconstructed flows.</span></li>
+      <li><span><strong>Review the gaps and questions tied to your work.</strong> Verify the evidence before closing any gap.</span></li>
+    </ol></div>
+    <div class="table-wrap"><table><thead><tr><th>Coverage</th><th>Needs evidence or ownership</th></tr></thead><tbody><tr>
+      <td>${tag("",((DATA.corpus||{}).doc_count||0)+" documents")} ${tag("",(DATA.flows||[]).length+" flows")} ${tag("",reg.length+" gaps")}</td>
+      <td>${tag("r",reg.filter(g=>g.discovery_cost==="never").length+" fail silently")}
+      ${tag("",(DATA.assumptions||[]).filter(a=>a.importance==="high"&&!(a.sources||[]).length).length+" untested beliefs")}
+      ${tag("r",(DATA.questions||[]).filter(q=>(q.answerer||"UNASSIGNED")==="UNASSIGNED").length+" unrouted")}</td>
+    </tr></tbody></table></div>`);
 }
 function contradictions(){
   const cs=DATA.contradictions||[];
@@ -131,7 +142,7 @@ function contradictions(){
      <td>${E((c.claim_a||{}).text)}<div class="meta"><code>${E((c.claim_a||{}).source)}</code></div></td>
      <td>${E((c.claim_b||{}).text)}<div class="meta"><code>${E((c.claim_b||{}).source)}</code></div></td>
      <td class="muted">${E(c.note||"")}</td></tr>`).join("")}</tbody></table></div>`;
-  return sec("contradictions","01","§ 01 — no inference",cs.length?cs.length+" found":"none found","contradictions",
+  return sec("contradictions","Contradictions",cs.length?cs.length+" found":"none found",
    `The only findings here that require <b>no reconstruction at all</b>: two documents in the corpus assert things that cannot both be true. Act on these without trusting anything further down the page.`,inner);
 }
 function flows(){
@@ -140,8 +151,8 @@ function flows(){
   const inner=!fs.length?`<p class="muted">no flows reconstructed.</p>`:fs.map(f=>{
     const ar=Math.round((f.assumed_ratio||0)*100);
     const gc=(f.events||[]).reduce((s,e)=>s+((e.gaps||[]).length),0);
-    return `<div class="card"><div class="fhd"><span class="ft">${E(f.name)}</span>
-      ${tag(ar>=60?"r":ar>=30?"i":"",ar+"% bridged")}${gc?tag("r",gc+" gaps"):""}</div>
+    return `<article class="document-panel"${f.flow_id?` id="${E(f.flow_id)}"`:""}><h3>${E(f.name)}
+      ${tag(ar>=60?"r":ar>=30?"i":"",ar+"% bridged")}${gc?tag("r",gc+" gaps"):""}</h3>
       <div class="gap-story">${f.scope?`<p class="muted" style="margin:8px 8px 4px">${E(f.scope)}</p>`:""}
       ${storySVG(f,gm)}
       <div class="meta">
@@ -149,9 +160,9 @@ function flows(){
        <span><i style="border-top:1.5px dashed var(--amber)"></i>implied</span>
        <span><i style="border-top:1.5px dashed var(--red)"></i>bridged</span>
        <span style="color:var(--red)">tinted row — gap attached</span>
-      </div></div></div>`;
+      </div></div></article>`;
   }).join("");
-  return sec("flows","02","§ 02 — domain stories",fs.length+" reconstructed","flows",
+  return sec("flows","Reconstructed flows",fs.length+" reconstructed",
    `Each row is one sentence: <b>actor</b> — verb — <b>work object</b> — <b>actor</b>, numbered in sequence. A dashed red arrow means <b>nothing in the corpus describes that step</b> — a finding about the documentation, not about the system. Gaps sit on the step where they bite.`,inner);
 }
 function answerEvidence(questionIds){
@@ -169,7 +180,7 @@ function register(){
    ${gs.slice().sort((a,b)=>(rank[a.discovery_cost]??9)-(rank[b.discovery_cost]??9)).map(g=>{
      const d=DC[g.discovery_cost]||DC.now, p=PV[g.provenance]||PV.assumed;
      const done=g.status==="closed"||g.status==="accepted";
-     return `<tr class="${done?"faded":""}">
+     return `${row(g.id,done?"faded":"")}
       <td class="nw"><span class="ref">${E(g.id)}</span>${g.discovery_cost==="never"?`<div style="margin-top:8px"><span class="now">now</span></div>`:""}</td>
       <td><div class="">${E(g.claim)}</div>
         ${g.basis?`<div class="muted">${E(g.basis)}</div>`:""}
@@ -179,7 +190,7 @@ function register(){
       <td>${E(g.closure||"—")}${answerEvidence((DATA.questions||[]).filter(q=>(q.links||[]).includes(g.id)).map(q=>q.id))}${g.closure_kind?`<div style="margin-top:7px">${tag("",g.closure_kind)}</div>`:""}</td>
       <td class="nw"><div class="muted" style="margin:0">${E(g.owner||"unassigned")}</div><div style="margin-top:7px">${tag(g.status&&g.status!=="open"?"i":"",g.status||"open")}</div>${g.basis_state?`<div>${tag("", "basis "+g.basis_state)}</div>`:""}${g.resolution?`<div>${tag("i", "resolution "+g.resolution)}</div>`:""}${(g.resolution_evidence||[]).map(e=>`<div class="meta">${E(e)}</div>`).join("")}</td></tr>`}).join("")}
    </tbody></table></div>`;
-  return sec("register","03","§ 03 — the register",gs.filter(g=>g.status!=="closed"&&g.status!=="accepted").length+" open items","gaps",
+  return sec("register","Gap register",gs.filter(g=>g.status!=="closed"&&g.status!=="accepted").length+" open items",
    `Ordered by <b>when you would find out anyway</b>. A gap that fails silently outranks a more severe one that announces itself, because the loud one gets fixed for free during normal work. Priority ordering is deliberately left to you.`,inner);
 }
 function assumptions(){
@@ -188,7 +199,7 @@ function assumptions(){
    `<div class="table-wrap"><table><thead><tr><th>ref</th><th>belief</th><th>weight</th><th>evidence</th><th>falsified by</th></tr></thead><tbody>
    ${as.slice().sort((a,b)=>{const s=x=>(x.importance==="high"?0:2)+((x.sources||[]).length?1:0);return s(a)-s(b)}).map(a=>{
      const ns=(a.sources||[]).length, hot=a.importance==="high"&&!ns;
-     return `<tr class="${!hot&&ns?"":""}">
+     return `${row(a.id)}
       <td class="nw"><span class="ref">${E(a.id)}</span></td>
       <td><div class="${hot?"ttl":""}" style="${hot?"":"color:var(--ink-2)"}">${E(a.claim)}</div>
         ${a.origin?`<div class="meta"><code>${E(a.origin)}</code></div>`:""}
@@ -197,52 +208,52 @@ function assumptions(){
       <td class="nw">${tag(ns?"":"r",ns?ns+" source"+(ns>1?"s":""):"none")}</td>
       <td class="muted">${E(a.falsifier||"—")}</td></tr>`}).join("")}
    </tbody></table></div>`;
-  return sec("assumptions","04","§ 04 — load-bearing beliefs","evidence is a source count, never a confidence score","assumptions",
+  return sec("assumptions","Assumptions","evidence is a source count, never a confidence score",
    `Top rows are <b>important and unevidenced</b> — the design rests on them and nothing in the corpus supports them. Evidence counts source families for coverage, not proof of correctness or independence. Review ownership, dates, directness, and contradictions alongside the count.`,inner);
 }
 function questions(){
   const qs=DATA.questions||[];
-  if(!qs.length) return sec("questions","05","§ 05 — the deliverable","","questions","",`<p class="muted">no questions generated.</p>`);
+  if(!qs.length) return sec("questions","Questions for owners","","",`<p class="muted">no questions generated.</p>`);
   const by=Object.create(null);qs.forEach(q=>{(by[q.answerer||"UNASSIGNED"]=by[q.answerer||"UNASSIGNED"]||[]).push(q)});
   const order=Object.keys(by).sort((a,b)=>a==="UNASSIGNED"?-1:b==="UNASSIGNED"?1:by[b].length-by[a].length);
   const inner=order.map(who=>{
     const open=by[who].filter(q=>q.status!=="deferred"), def=by[who].filter(q=>q.status==="deferred");
-    return `<div class="qb"><div class="qh"><span class="qn">${E(who.toLowerCase())}</span>
-      ${tag(who==="UNASSIGNED"?"r":"f",open.filter(q=>q.status!=="answered").length+" to answer")}${def.length?tag("",def.length+" deferred"):""}</div>
+    return `<article><h3>${E(who)}
+      ${tag(who==="UNASSIGNED"?"r":"f",open.filter(q=>q.status!=="answered").length+" to answer")}${def.length?tag("",def.length+" deferred"):""}</h3>
       <div class="table-wrap"><table><tbody>
-      ${open.map(q=>`<tr class="${q.status==="answered"?"faded":""}">
+      ${open.map(q=>`${row(q.id,q.status==="answered"?"faded":"")}
         <td class="nw" style="width:70px"><span class="ref">${E(q.id)}</span></td>
         <td><div class="">${E(q.question)}</div>
           ${q.we_believe?`<div class="muted">we believe — ${E(q.we_believe)}</div>`:""}${answerEvidence([q.id])}
           <div class="meta">${(q.links||[]).map(l=>E(l)).join(" · ")}</div></td>
         <td class="muted" style="width:34%">${E(q.consequence||"—")}</td></tr>`).join("")}
-      ${def.map(q=>`<tr class="faded"><td class="nw"><span class="ref">${E(q.id)}</span></td>
+      ${def.map(q=>`${row(q.id,"faded")}<td class="nw"><span class="ref">${E(q.id)}</span></td>
         <td colspan="2"><div class="">${E(q.question)}</div><div class="meta">deferred</div></td></tr>`).join("")}
-      </tbody></table></div></div>`;
+      </tbody></table></div></article>`;
   }).join("");
   const un=by.UNASSIGNED?`<p class="intro" style="color:var(--red)"><b style="color:var(--red)">${by.UNASSIGNED.length} question${by.UNASSIGNED.length>1?"s have":" has"} no owner.</b> A question nobody can answer marks an unowned area — worth registering as an ownership gap in its own right.</p>`:"";
-  return sec("questions","05","§ 05 — the deliverable",qs.length+" questions, routed","questions",
-   `Grouped by <b>who can answer</b>, not by topic. Open your own section, answer what you know, ignore the rest. Every question states what changes depending on the answer.`+un,inner);
+  return sec("questions","Questions for owners",qs.length+" questions, routed",
+   `Grouped by <b>who can answer</b>, not by topic. Go to your group and answer what you know. Every question states what changes depending on the answer.`,un+inner);
 }
 function changes(){
   const c=DATA.changes;if(!c)return"";
   const b=(t,arr,cl)=>arr&&arr.length?`<tr><td class="nw">${tag(cl,t)}</td><td>${arr.map(x=>`<div style="margin-bottom:6px"><span class="ref">${E(x.id)}</span> ${E(x.claim||x.note||"")}</div>`).join("")}</td></tr>`:"";
   const rows=b("new",c.new,"r")+b("basis changed",c.basis_changed,"i")+b("resolved",c.resolved,"");
   if(!rows)return"";
-  return sec("changes","06","§ 06 — drift","","changes since last run",
+  return sec("changes","Changes since last run","",
    `Records whose basis moved since the previous run. Nothing here is closed automatically.`,
    `<div class="table-wrap"><table><tbody>${rows}</tbody></table></div>`);
 }
 function foot(){
-  return `<doc-claim id="scope" aux="scope"><p>Evidence and response boundaries.</p>
-    <doc-note>This is a machine-assisted reading of the corpus, not a verified account of the system.
+  return sec("scope","Evidence and response boundaries","",
+    `This is a machine-assisted reading of the corpus, not a verified account of the system.
     Bridged steps, unevidenced beliefs and unrouted questions require human evidence.
     Comments and copied responses are feedback; they do not update the canonical register.
-    Preserve human dispositions and verify closure evidence before updating register.yaml.</doc-note></doc-claim>`;
+    Preserve human dispositions and verify closure evidence before updating register.yaml.`,"");
 }
 document.getElementById("report-header").innerHTML = hero();
 document.getElementById("app").innerHTML =
-  contradictions()+flows()+register()+assumptions()+questions()+changes()+foot();
+  overview()+contradictions()+flows()+register()+assumptions()+questions()+changes()+foot();
 </script>
 </body>
 </html>

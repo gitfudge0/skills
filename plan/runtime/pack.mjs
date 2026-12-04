@@ -67,8 +67,21 @@ if (!/<meta[^>]+charset/i.test(html)) warn('missing <meta charset="utf-8">');
 if (!/htmlplan\.css/.test(html) && !/<style[^>]*data-htmlplan/.test(html)) err('htmlplan.css is not linked — add <link rel="stylesheet" href="…/htmlplan.css">');
 if (!/htmlplan\.js/.test(html) && !/<script[^>]*data-htmlplan/.test(html)) err('htmlplan.js is not included — add <script src="…/htmlplan.js" defer></script>');
 const KNOWN = new Set(['doc-code', 'doc-pin', 'doc-flow', 'doc-seq', 'doc-schema', 'doc-tree', 'doc-calls', 'doc-machine', 'doc-mock', 'doc-shot', 'doc-quote', 'doc-ask', 'doc-note', 'doc-draft', 'doc-plan', 'doc-claim', 'doc-changes', 'doc-cases']);
-// Reviews and reports also use doc-plan; a plan carries a size, a doc-changes stat or a Why thread.
-const isPlan = /<doc-plan\b/.test(html) && (/<doc-plan\b[^>]*\bsize=/.test(html) || /<doc-changes\b/.test(html) || /<details\b[^>]*class=["'][^"']*\bthread\b/.test(html));
+// Keep real source offsets while ignoring examples embedded in scripts and mock/template fragments.
+const authorMarkup = html.replace(/<!--[\s\S]*?-->|<(script|style|template|doc-mock)\b[^>]*>[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, ' '));
+const headerKind = attrs(authorMarkup.match(/<header\b([^>]*)>/i)?.[1] || '')['data-document-kind'];
+const mainAttrs = attrs(authorMarkup.match(/<main\b([^>]*)>/i)?.[1] || '');
+const hasLegacyTree = /<doc-plan\b/i.test(authorMarkup);
+const sectionedDoc = headerKind != null && /<main\b/i.test(authorMarkup) && !hasLegacyTree;
+const sectionedPlan = sectionedDoc && ('data-plan-size' in mainAttrs || /^implementation plan$/i.test(headerKind.trim()));
+// Earlier reviews and reports also used doc-plan, so the tree alone does not identify a plan.
+const isPlan = sectionedPlan || (hasLegacyTree && (/<doc-plan\b[^>]*\bsize=/.test(html) || /<doc-changes\b/.test(html) || /<details\b[^>]*class=["'][^"']*\bthread\b/.test(html)));
+if (sectionedDoc) {
+  for (const m of authorMarkup.matchAll(/<details\b[^>]*>|<doc-code\b([^>]*)>/gi)) {
+    if (m[1] == null || 'collapsed' in attrs(m[1])) err(`line ${lineOf(m.index)}: open documents cannot fold content — use a section heading and visible body instead`);
+  }
+  if (sectionedPlan && (authorMarkup.match(/<doc-ask\b/gi) || []).length > 5) warn('implementation plan: more than 5 decisions — retain only unresolved forks that change what you build');
+}
 for (const m of html.matchAll(/<(doc-[a-z]+)\b/g)) if (!KNOWN.has(m[1])) err(`line ${lineOf(m.index)}: unknown element <${m[1]}> — known: ${[...KNOWN].join(' ')}`);
 const ids = {}; for (const m of html.matchAll(/\sid=["']([^"']+)["']/g)) { if (ids[m[1]]) err(`duplicate id="${m[1]}" (lines ${ids[m[1]]} and ${lineOf(m.index)})`); ids[m[1]] = lineOf(m.index); }
 for (const m of html.matchAll(/href=["']#([^"']+)["']/g)) if (!ids[m[1]] && !/^s\d+/.test(m[1])) warn(`line ${lineOf(m.index)}: href="#${m[1]}" points at no id`);
@@ -248,10 +261,10 @@ if (/<doc-plan\b/.test(html)) {
 
 for (const m of html.matchAll(/<doc-changes\b([^>]*)>/g)) { const a = attrs(m[1]); if (!['new', 'changed', 'deleted'].some((k) => parseInt(a[k], 10) > 0)) warn(`line ${lineOf(m.index)} <doc-changes>: give new="N", changed="N" or deleted="N" (files) — with none it draws nothing`); }
 
-if (/<doc-plan\b/.test(html)) {   // a plan starts with a title, not a label line or a goal sentence
+if (hasLegacyTree || sectionedPlan) {   // a plan starts with a title, not a label line or a goal sentence
   const k = html.match(/<p\s+class=["']?kicker\b/i); if (k) warn(`line ${lineOf(k.index)}: a plan has no label line above its title — remove <p class="kicker">; the page hides it`);
   const m = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i); const t = m ? stripTags(m[1]).replace(/\s+/g, ' ').trim() : '';
-  if (t && (wc(t) < 3 || wc(t) > 7 || /[.!?](\s|$)/.test(t))) warn(`line ${lineOf(m.index)}: the <h1> of a plan is a title, not a sentence — name the change and the place in 3 to 7 words ("Scheduling Sent Messages in PostBox"); the level-1 claims say what changes`);
+  if (t && (wc(t) < 3 || wc(t) > 7 || /[.!?](\s|$)/.test(t))) warn(`line ${lineOf(m.index)}: the <h1> of a plan is a title, not a sentence — name the change and the place in 3 to 7 words ("Scheduling Sent Messages in PostBox"); the body says what changes`);
 }
 
 /* ── words: the blocks are the document; prose only joins them ── */
@@ -264,17 +277,22 @@ if (/<doc-plan\b/.test(html)) {   // a plan starts with a title, not a label lin
   if (slow) warn(`${slow} sentence${slow > 1 ? 's' : ''} over 25 words — split them; one idea per sentence`);
   // A plan's size sets its reading budget: enough context to decide without asking around, no more.
   const SIZES = { small: { min: 2, prose: 200 }, bounded: { min: 5, prose: 450 }, architectural: { min: 8, prose: 700 } };
-  const size = isPlan ? (attrs((html.match(/<doc-plan\b([^>]*)>/) || [])[1] || '').size || '') : '';
-  if (isPlan && !SIZES[size]) warn('doc-plan: add size="small|bounded|architectural" — it sets the reading budget (about 2, 5 or 8 minutes to decide) so the plan fits the change');
+  const size = sectionedPlan ? mainAttrs['data-plan-size'] : isPlan ? (attrs((html.match(/<doc-plan\b([^>]*)>/) || [])[1] || '').size || '') : '';
+  if (isPlan && !SIZES[size]) warn(`${sectionedPlan ? 'main: add data-plan-size' : 'doc-plan: add size'}="small|bounded|architectural" — it sets the reading budget (about 2, 5 or 8 minutes to decide) so the plan fits the change`);
   const proseCap = isPlan ? (SIZES[size] || SIZES.bounded).prose : 350;
   if (total > proseCap || (blocks && total / blocks > 45)) warn(`${total} words of prose for ${blocks} block${blocks === 1 ? '' : 's'} — aim for ≤ ${proseCap} words${SIZES[size] ? ` at size="${size}"` : ''} and ≤ ~30 per block; cut, or show it as a block`);
   if (isPlan) {   // the decision path: what a reader takes in before answering and approving (level-3 code and calls stay out)
     const strip = (t) => stripTags(t.replace(/<(script|style|template|textarea)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<input\b[^>]*>/gi, ' '));
     const head = ((html.match(/<header[\s\S]*?<\/header>/i) || [''])[0]).replace(/<details\b[\s\S]*?<\/details>/gi, ' ');
     const of = (tag) => wc([...main.matchAll(new RegExp(`<${tag}\\b[\\s\\S]*?<\\/${tag}>`, 'gi'))].map((m) => strip(m[0])).join(' '));
-    const path = total + wc(strip(head)) + of('doc-ask') + of('doc-cases'); const mins = Math.max(1, Math.round(path / 230));
+    // Builder sections stay visible. Exclude them and exhibits from the decision-path estimate.
+    const visiblePath = main.replace(/<section\b([^>]*)>[\s\S]*?<\/section>/gi, (s, a) => {
+      const meta = attrs(a);
+      return meta['data-reading'] === 'build' || meta.id === 'builder' ? ' ' : s;
+    }).replace(/<(doc-(?:code|flow|seq|schema|tree|calls|machine|mock|shot|draft))\b[\s\S]*?<\/\1>/gi, ' ');
+    const path = wc(strip(head)) + (sectionedPlan ? wc(strip(visiblePath)) : total + of('doc-ask') + of('doc-cases')); const mins = Math.max(1, Math.round(path / 230));
     info.push(`decision path ≈ ${path} words, ~${mins} min read${SIZES[size] ? ` (size="${size}" budget ~${SIZES[size].min} min)` : ''}`);
-    if (SIZES[size] && mins > SIZES[size].min) warn(`decision path is ~${mins} min to read — over the ~${SIZES[size].min} min budget for size="${size}"; fold build detail into level-3 claims and code, or split the plan`);
+    if (SIZES[size] && mins > SIZES[size].min) warn(`decision path is ~${mins} min to read — over the ~${SIZES[size].min} min budget for size="${size}"; ${sectionedPlan ? 'move build detail into the visible builder section, or split the plan' : 'fold build detail into level-3 claims and code, or split the plan'}`);
   }
   // These are review suggestions, not a controlled-language certification.
   const simpler = { utilize: 'use', utilizes: 'uses', leverage: 'use', leverages: 'uses', 'in order to': 'to', aforementioned: 'this', 'prior to': 'before', 'due to the fact that': 'because' };

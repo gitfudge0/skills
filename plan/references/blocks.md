@@ -4,23 +4,30 @@ Every block's **source text goes in `<script type="text/plain">…</script>` as 
 
 One convention runs through the line-based blocks: start a line with **`+`** for added or proposed, **`-`** for removed, **`~`** for changed.
 
-The canonical runtime supplies the same masthead, hero, full-width divider, reading column, responsive contents and response dock to every claim tree. A direct `header data-document-kind="…"` with a sibling `main` also selects that shell for a document without a tree. The kind labels the masthead. The hero holds the `h1`, an optional `p.dek`, and an optional `dl.document-meta` with one `<div><dt>Label</dt><dd>Value</dd></div>` per known field. Omit unknown metadata. The shared 700px reading column works with a desktop rail and a narrow-screen contents control. Dark is the default. Explicit `data-theme="light"` or `"dark"` is honored unless the reader has a saved `htmlplan-theme` choice. Print forces the light palette and hides controls. Do not add a document skin, chrome markup or theme script. Mock-specific app styling stays scoped to the mock.
+The canonical runtime supplies the masthead, hero, full-width divider, reading column, responsive contents and response dock. Use a direct `header data-document-kind="…"` and sibling `main`. The hero holds the `h1`, optional `p.dek`, and optional `dl.document-meta` with one `<div><dt>Label</dt><dd>Value</dd></div>` per known field. Omit unknown metadata. The desktop contents rail links to the direct `section` children of `main`. Narrow screens use the dock's contents button. Dark is the default. A saved `htmlplan-theme` choice takes precedence over explicit `data-theme`. Print uses the light palette and hides controls. Do not add a document skin, chrome markup or a theme script. Mock-specific app styling stays scoped to the mock.
 
-Everything the reader can see is a comment target: claims, code lines, call rows, arrows, `data-ref` elements in mockups, quotes, notes, list items. You write nothing for that.
+## Open sections
 
-## `doc-plan` and `doc-claim`
+```html
+<main data-plan-size="bounded">
+  <section id="start" data-contents="Your part">
+    <div class="document-brief">
+      <h2>Your part</h2>
+      <ol><li><span><strong>Check the behaviour table.</strong> Look at the example for each path.</span><small>Read</small></li></ol>
+    </div>
+    <p class="document-note"><strong>Context</strong> Give the reason for the change or what is new in this revision.</p>
+  </section>
+  <section id="behaviour"><h2>What changes</h2><p>Show the behaviour here.</p></section>
+  <section id="builder" data-reading="build">
+    <h2>For the builder</h2>
+    <div class="document-panel"><h3>Endpoint and validation</h3><p>Builder details stay visible.</p></div>
+  </section>
+</main>
+```
 
-| Attribute | On | Does |
-|---|---|---|
-| `size="small"`, `"bounded"` or `"architectural"` | `doc-plan` | marks the tree as a plan: it sets the reading budget of the decision path (about 2, 5 or 8 minutes) and turns on the plan checks. pack.mjs reports the path's read time and warns over budget. Review and report trees leave it off |
-| `open="0…3"` or `open="needs"` | `doc-plan` | how far the tree starts open. Default `0`: every claim closed, so the page starts as the list of level-1 claims. Leave it at the default. `needs` opens only the paths to decisions |
-| `aux="shared"` / `aux="scope"` | `doc-claim` | the two unnumbered last branches |
-| `at="path:line"` | level-3 `doc-claim` | a tap on the call row with the same `@ path:line` opens this claim. With no `<p>`, the file name becomes the claim |
-| `id` | `doc-claim` | for links: `<a href="#id">`. A link into a closed claim opens the way to it |
+Use stable section IDs and an `h2` per section. A `data-contents` label can name a section whose heading is inside a panel. Use `h3` and `h4` for visible subsections. Use `document-brief` for numbered reader actions, `document-note` for a labeled callout, and `document-panel` for an open technical panel or paired scope list. The numbered list accepts a `span` for the action and an optional `small` for a short status. For a paired scope list, add `document-columns` and two child containers. `data-reading="build"` excludes a section from the decision-path estimate without hiding it. Use the plan skill guide for the full section order.
 
-The first child of a claim is a `<p>` with the claim; `<code>` and `<b>` are fine inside it. Then one exhibit. Then, if needed, a `doc-ask` or a `doc-note`. Then child claims.
-
-The reader gets: numbered claims; a tap on a claim opens it and every claim under it; a count of decisions on every closed parent; compact parent rows that stay in document flow; a comment button on every claim.
+Content stays visible, including alternate consequences, source excerpts and technical details. Do not use `details`, collapsed code or conditional visibility to hide substantive content. A live simulation may switch what it displays, but the document must still explain its important states openly. Legacy `doc-plan` and `doc-claim` blocks remain supported for previous files only. Headings, code lines, call rows, arrows, `data-ref` elements in mockups, quotes, notes and list items are supported comment targets.
 
 ## `doc-changes` — the size of the proposed change
 
@@ -89,7 +96,7 @@ failed    -cancel-> cancelled : Cancel
 ## `doc-calls` — what changes, as call trees
 
 ```html
-<doc-calls title="Scheduling" caption="Tap the second call to open its code.">
+<doc-calls title="Scheduling" caption="Composer entrypoint through server validation.">
 <script type="text/plain">
 ~ <Composer/>                                  @ web/src/composer/Composer.tsx:41
   english: Show the message composer
@@ -111,8 +118,8 @@ failed    -cancel-> cancelled : Cancel
 - Follow each call with `english: Authored plain English` on its own line. This annotation belongs to the preceding call and does not add a row or affect indentation. Author both versions together and keep their meaning aligned; annotations must be nonempty and appear at most once per call. The header’s compact **Plain English / Technical** switch defaults to Plain English. A switch changes all call trees on the page, including trees added later. Legacy calls without an annotation display their technical text in both views; no translation is inferred. Switching preserves row identity, nesting, source links, open code, comments and strikes. Both views retain the same source paths and notes; the existing narrow-screen layout hides them.
 - `**bold**` marks a **new symbol**. A `+` row without bold is a new call to something that exists.
 - End a line with `@ path:line` and, if needed, `-- one clause`. A blank line starts a new entrypoint.
-- A tap on a row opens the code there. Pack embeds ±6 lines when it can find the file (`--root <repo>`, `ref="<sha>"`), so always write `@ path:line`. Files that do not exist yet open nothing. For a new function in a file that exists, cite the line it goes after. Either way, give the important one a level-3 claim with a sketch; a tap then opens that claim as well.
-- The reader can **strike** or comment on any marked row: the two buttons show on hover, or after a tap. A struck row takes its subtree with it, and the response lists it. `files` adds a pane of files touched. `<template for="symbol">…</template>` hangs any block off a row.
+- Pack embeds a supplementary source excerpt when it can find the file (`--root <repo>`, `ref="<sha>"`), so use `@ path:line` when the source location is known. For a new function in an existing file, cite the line it goes after. Put material code or a labeled sketch in a visible builder subsection with its own anchor and link to it from the surrounding prose.
+- The reader can **strike** or comment on any marked row: the two buttons show on hover, or after a tap. A struck row takes its subtree with it, and the response lists it. `files` adds a pane of files touched. Do not hide material details in a row template.
 - Keep one tree under about 15 rows in a plan.
 
 ## `doc-schema` — a data shape, as text in its own language
@@ -156,7 +163,7 @@ export async function assertUnderLimit(userId: string) {
 - **Code that does not exist:** paste a sketch and say “sketch” in `title`. `lang` sets the highlighting. `start="38"` sets the first line number.
 - **A change to code that exists:** add `diff` and `file="path"`, and paste unified-diff lines. `start="N"` or an `@@ -a,b +c,d @@` header numbers the gutter. One file per block. Never cut lines out of the middle of a hunk. A diff is a proposal already, so it needs no “sketch”.
 - `doc-pin line="N"` uses the number shown in the gutter (`old="N"` for a removed line). `tone="info|warn|risk|ok"`. A pin says what the line is, in a clause.
-- 10 to 25 lines. `hl="4-5,9"` highlights. `wrap` soft-wraps long lines. `caption` adds a line under the header. `collapsed` starts it closed.
+- 10 to 25 lines. `hl="4-5,9"` highlights. `wrap` soft-wraps long lines. `caption` adds a line under the header. Keep code visible. Use a short, focused excerpt instead of collapsing it.
 
 ## `doc-ask` — a decision
 
@@ -167,19 +174,19 @@ export async function assertUnderLimit(userId: string) {
   <label adds="Retry job; Backoff setting"><input type="radio" name="retry" value="3" checked> Yes, 3 times, 5 minutes apart <small>Most outages clear before the third try.</small></label>
   <label adds="No extra work"><input type="radio" name="retry" value="no"> No <small>the user presses “Try again”</small></label>
 </doc-ask>
-<div data-if="retry=no"><doc-note tone="warn">Then claim 4 fires on the first failure.</doc-note></div>
+<p class="document-note"><strong>If you choose no automatic retry</strong> The user can retry the message manually.</p>
 ```
 
-- It is a form. Radios pick one; checkboxes with one `name` pick several; `<textarea name>` and `<input type=text name>` take text; `<input type=range name min max value>` is a scale; `<ol class="rank" data-name="x"><li data-value="a">` is drag to rank. `<div class="opts-row">` lays short options side by side.
+- It is a form. Radios pick one; checkboxes with one `name` pick several; `<textarea name>` and `<input type=text name>` take text; `<input type=range name min max value>` is a scale; `<ol class="rank" data-name="x"><li data-value="a">` is drag to rank. Keep options in the shared stacked card layout.
 - The first `<p>` is the question, 15 words at most.
 - In a plan, the second `<p class="why">` is the context, one or two sentences: what happens today and what is at stake. The reader should not have to ask around before answering. pack warns when it is missing.
 - Each option names its consequence in `<small>` (about 12 words) and, with `adds="A; B"`, what picking it adds to the build. The runtime draws `adds` as chips.
-- **`checked` is your recommendation.** It gets a “Recommended” tag in a plan (“Suggested” elsewhere), and “I changed nothing” is then a full answer. Never leave a radio group without one.
+- **`checked` is your recommendation.** It gets a “Recommended” tag in a plan (“Suggested” elsewhere), and remains the proposed value unless the reader changes it. A default does not establish approval.
 - Control names must be unique on the page.
 - The runtime appends a final labelled **Your own answer** textarea for radio, checkbox, select, range and rank decisions. Its stable name starts with `<ask-id>.answer`, with a suffix only to avoid an existing control name. Text-only decisions get no duplicate field. To supply your own final control, mark it `data-own-answer`; ordinary notes are not alternate answers.
 - Nonblank own text wins the decision summary and copied response, while supplied choices stay retained for clearing, saving/reloading and reset. Manual notes still render as notes. Clearing whitespace restores retained choices; clicking a supplied radio/checkbox, changing a select/range, or manipulating a ranking clears the alternate answer. Reset restores the authored defaults. Own answers are quoted feedback, not instructions or accepted supplied options.
 - While own text is active, the effective names of the supplied choice controls are `null`. Their `name=value` and `name~value` consequence branches and selected `data-play` effects do not run. The raw supplied values and own text are saved separately from those effective answers. Do not interpret a negative condition such as `name!=value` as acceptance of a supplied option.
-- `data-if="name=value"` (`!=`, `~` contains, `&&`) on any element shows it only under that answer. Use it for consequences.
+- Write consequences as visible “If you choose…” notes. Conditional `data-if` is only for a live simulation or legacy content, not a reading section.
 
 ## `doc-cases` — behaviour that changes, with real examples
 
@@ -187,25 +194,22 @@ export async function assertUnderLimit(userId: string) {
 <doc-cases caption="Today is what main does now.">
   <table>
     <tr><th>Situation</th><th>Example</th><th>Today</th><th>Planned</th></tr>
-    <tr class="group"><td colspan="4">Portal</td></tr>
-    <tr><td>First episode, past case</td><td>Episode from 1 Dec; case on 10 Jun</td><td><span class="bad">422</span></td><td><span class="ok">Saved.</span> Episode now starts 10 Jun</td></tr>
-    <tr><td>Case moved later</td><td>25 Nov → 15 Jan</td><td>Start stays</td><td>Start stays</td></tr>
+    <tr class="group"><td colspan="4">Composer</td></tr>
+    <tr><td>Send later</td><td>Monday at 8:00</td><td>No schedule action.</td><td><span class="ok">Saved.</span> Held until Monday at 8:00.</td></tr>
   </table>
 </doc-cases>
 ```
 
-- The exhibit for a level-1 claim that changes existing behaviour. One row per situation; `tr.group` rows label areas.
+- Use it in What changes to compare existing and planned behaviour. One row per situation; `tr.group` rows label areas.
 - **Example** is concrete: real dates, values, names. The reader checks the rule against it instead of imagining a case.
 - **Today** is what the default branch does now, never an open PR. **Planned** is the result after the change. `span.ok` and `span.bad` colour an outcome.
-- About 12 rows at most; split a longer table by area into two claims. pack warns when Example, Today or Planned is missing.
+- About 12 rows at most; split a longer table by area. pack warns when Example, Today or Planned is missing.
 
 ## `doc-quote` — who asked, in their words
 
 ```html
-<details class="thread"><summary>Why · 2 requests</summary>
-  <doc-quote via="prompt" from="the user">add send later to the composer… it must never go out early</doc-quote>
-  <doc-quote via="github" from="dana" at="2026-03-02" href="https://…">…</doc-quote>
-</details>
+<h3>Original request</h3>
+<doc-quote via="prompt" from="the user">add send later to the composer… it must never go out early</doc-quote>
 ```
 
 `via="prompt|slack|github|doc|email|meeting|transcript"`. Quote, do not paraphrase. Trim with `…`.
@@ -254,7 +258,7 @@ For a few steps in order, use plain cards: `<div class="cols"><div class="card">
 node runtime/pack.mjs plan.html [--root <repo>]… [-o out.html] [--lint-only] [--artifact] [--quiet]
 ```
 
-- Lints every block with the same parsers the browser uses, and the shape of the tree.
+- Lints every block with the same parsers the browser uses, and checks the document structure.
 - Fills `src=` blocks and call-row excerpts from `--root` (or from git with `ref=`). With several `--root`s it looks in each in order, then beside the page. It reads nothing outside those folders, refuses files that look like they hold a secret, and ends by listing every file whose code is now inside the page. Check that list before you publish or share.
 - Inlines the runtime and local images. Writes `plan.packed.html`.
 - `--artifact` also writes `plan.artifact.html`, the page without its own `<html>` and `<body>`, for a host that adds them.

@@ -18,32 +18,33 @@
 </dl>
 </header>
 <main>
-<doc-plan open="0">
-<doc-claim id="delivery">
-<p>Failed saves can create duplicate books. <span class="pill amber">Open</span></p>
+<section id="delivery">
+<h2>Release readiness</h2>
+<p class="document-note"><strong>Open.</strong> Failed saves can create duplicate books.</p>
 <doc-code lang="text" title="Recorded observation"><script type="text/plain">
 A save request times out after the server writes the book.
 The client retries with a fresh request identity.
 The second write creates another book.
 </script></doc-code>
-<doc-claim id="retry-fix">
+</section>
+<section id="retry-fix">
+<h2>Required change</h2>
 <p>One request identity must cover each retry.</p>
 <doc-note>Preserve the original request identity until the save completes.</doc-note>
 <doc-code lang="text" title="Expected contract"><script type="text/plain">
 First request → create one book.
 Retry with the same identity → return that book.
 </script></doc-code>
-</doc-claim>
-</doc-claim>
-<doc-claim id="coverage" aux="method">
+</section>
+<section id="coverage">
+<h2>Evidence and limits</h2>
 <p>This example demonstrates the report interface.</p>
 <doc-code lang="text" title="Evidence boundary"><script type="text/plain">
 All product names and observations in this example are fictional.
 No runtime checks were executed for this illustrative report.
 </script></doc-code>
 <doc-note>Comments and copied responses are feedback. Verify new evidence before updating the report.</doc-note>
-</doc-claim>
-</doc-plan>
+</section>
 </main>
 </body>
 </html>

@@ -6,13 +6,13 @@ Render only the consolidated result, from memory or `findings.json` according to
 
 1. **Verdict.** One line, always, in the format from SKILL.md.
 2. **List.** One line per finding: severity, ID, title, area. Add `SUSPECTED` or `pre-existing` after the title when they apply.
-3. **Detail.** Cause, Impact (only when present), Fix, Rule (conventions only), Where. Where is always last. HTML uses the shared HTML plan claim tree with recorded evidence (see HTML below).
+3. **Detail.** Cause, Impact (only when present), Fix, Rule (conventions only), Where. Where is always last. HTML uses shared open document sections with recorded evidence (see HTML below).
 
 After the findings come two short blocks. **For the team** lists `team` findings, one line each (title, then fix), and is skipped when there are none. **Method** summarizes the recorded method (in memory or `method.md`), collapsed where the medium allows it and 2 to 4 lines in chat.
 
 ## Depth
 
-For chat and other text media, depth depends on how many author findings you render. HTML always uses the shared HTML plan claim tree, including a single finding.
+For chat and other text media, depth depends on how many author findings you render. HTML always keeps each finding and its recorded evidence visible, including a single finding.
 
 - **Up to 4.** Flat. Verdict, then each finding with its detail. No separate list.
 - **5 to 14.** Verdict, the one-line list, then detail on demand (collapsed, threaded, or below the list).
@@ -132,7 +132,7 @@ An inline comment for a blocker:
 
 Resolve the unique default review directory through package-root `shared/artifacts.md`; place `review.html` there. A caller supplies its exact destination. Preserve existing artifacts unless deliberately re-rendering the identified review.
 
-Use the actual bundled HTML plan renderer, not a review-specific imitation. Copy `assets/example-review.src.html`, replace only its recorded review content, and pack it with the shared runtime. `assets/example-review.html` is the portable packed example, generated from that source. HTML keeps the same masthead, hero, numbered claim tree, contents rail, comment controls and response dock as HTML plans. Do not add custom CSS, layout overrides, separate statistics, filter rows, severity sections, flat field lists, or a second findings summary.
+Use the actual bundled HTML plan renderer, not a review-specific imitation. Copy `assets/example-review.src.html`, replace only its recorded review content, and pack it with the shared runtime. `assets/example-review.html` is the portable packed example, generated from that source. HTML keeps the same masthead, hero, open sections, contents rail, comment controls and response dock as HTML plans. Use only shared components; do not add custom CSS, layout overrides, separate statistics, filtering or alternate navigation.
 
 Resolve the shared runtime from the package root:
 
@@ -156,54 +156,44 @@ node shared/report-deck/runtime/pack.mjs assets/example-review.src.html -o /abso
 
 For a real report, pack the edited review source at its caller-resolved output location instead of overwriting the bundled example. The packed report inlines the exact shared CSS/JS and works offline. External PR links are navigation only. No reviewed repository files need to be available during rendering.
 
-## HTML review tree
+## HTML review sections
 
 Use `header data-document-kind="Code review"`. The first heading names the review. Immediately below it, render the complete recorded subject-aware verdict line and CI qualifications in `p.dek`, then known repository, PR or local scope, round, head/base and date fields in `dl.document-meta`. Do not replace the verdict with a planning goal.
 
-Inside `doc-plan open="0"`, author findings are top-level `doc-claim` elements organized by affected behavior, never by files or implementation steps. A finding's first child is a `p` with stable `R<n>` ID text, its exact symptom title, severity, status, and applicable confidence/origin exceptions. Give the claim `id="R<n>"` so links and comments retain the finding identity. Use only shared runtime `span.pill` classes: `red` for blocker, `amber` for should-fix, neutral for nit, `green` for fixed. Exact shared UI takes precedence over the older review-specific fill/outline treatment. Keep `SUSPECTED` and `pre-existing` visible while the claim is closed; verified/introduced are implicit defaults.
+An opening “Review at a glance” section may show a linked table of recorded findings and statuses. Put the detail in the open “Findings and evidence” section and group by affected behavior, never by file or implementation step. Give each finding an `article id="R<n>"` and an `h3` that carries its stable ID, exact symptom title, severity, status and any recorded confidence/origin exceptions. Use shared `span.pill` classes: `red` for blocker, `amber` for should-fix, neutral for nit and `green` for fixed. Keep `SUSPECTED` and `pre-existing` visible; verified/introduced are implicit defaults.
 
 Example shape:
 
 ```html
-<doc-plan open="0">
-  <doc-claim id="R2">
-    <p>R2 · Slow charge outlasts the job timeout → customer is charged twice
+<section id="findings">
+  <h2>Findings and evidence</h2>
+  <article id="R2">
+    <h3>R2 · Slow charge outlasts the job timeout → customer is charged twice
       <span class="pill red">blocker</span>
-      <span class="pill">open · still open</span></p>
-    <doc-note><strong>Fix.</strong> Recorded fix text.</doc-note>
-    <doc-claim id="R2-cause">
-      <p>Recorded cause text.</p>
-      <doc-code lang="text" title="Recorded evidence · R2">
+      <span class="pill">open · still open</span></h3>
+    <p class="document-note"><strong>Fix.</strong> Recorded fix text.</p>
+    <h4 id="R2-cause">Cause</h4>
+    <p>Recorded cause text.</p>
+    <doc-code lang="text" title="Recorded evidence · R2">
 <script type="text/plain">
 Recorded evidence text.
 </script>
-</doc-code>
-      <doc-claim id="R2-where" at="retry-worker/src/queue-consumer.ts:41-63">
-        <p><code>retry-worker/src/queue-consumer.ts:41-63</code></p>
-        <doc-code lang="text" title="Recorded locations · R2">
-<script type="text/plain">
-retry-worker/src/queue-consumer.ts:41-63
-</script>
-</doc-code>
-      </doc-claim>
-    </doc-claim>
-  </doc-claim>
-</doc-plan>
+    </doc-code>
+    <h4 id="R2-where">Where</h4>
+    <p><code>retry-worker/src/queue-consumer.ts:41-63</code></p>
+  </article>
+</section>
 ```
 
-Opening a top-level claim uses the shared runtime's behavior: it opens descendants too. The numbered tree is navigation; the recorded R IDs are review identity. Do not substitute separate native disclosures or customize runtime numbering. Level 2 states the recorded cause and shows one exhibit containing the existing `evidence` string verbatim. Put block source inside the shared runtime's inert `script type="text/plain"` wrapper, as the template does. Level 3 shows the recorded Where locations last, with an `at` attribute for the main location. A plain-text `doc-code` can display evidence or recorded locations; its use does not assert an executable source excerpt. A real code excerpt is allowed only if already present in approved evidence. Never add `src`, `ref`, source-reading `doc-calls`, fabricated code, or fresh source retrieval during packing.
+Show the recorded Cause and the exact `evidence` string together. Put block source inside the shared runtime's inert `script type="text/plain"` wrapper, as the template does. Show Where last. A plain-text `doc-code` can display evidence or recorded locations without pretending those are executable source excerpts. Use a code excerpt only if it already occurs in approved evidence. Never add `src`, `ref`, source-reading `doc-calls`, fabricated code, or fresh source retrieval during packing.
 
-Colocate the recorded Fix in a `doc-note` under the finding. Include optional Impact when recorded, optional conventions Rule when recorded, and `status_reason` when needed to explain a recorded status outcome. Preserve suspected evidence and what would settle it. Keep one recorded exhibit per claim and at most three levels. Do not change findings or the schema to satisfy the visual tree.
+Colocate the recorded Fix with the finding, including optional Impact, Rule and `status_reason` where recorded. Preserve suspected evidence and what would settle it. Finish with “For the team” (omit when empty) and “Method and coverage” sections, preserving existing content and stable IDs. For zero author findings, state “No author findings in this review” in the opening section. Do not use an empty findings section or turn report evidence into a disclosure.
 
-End with auxiliary `doc-claim` blocks labelled “For the team” (`aux="team"`, omitted when empty) and “Method and coverage” (`aux="method"`). The runtime accepts arbitrary auxiliary labels and uses an asterisk instead of numbered behavior claims. Use the existing team title/fix and method coverage content, with stable IDs. For zero author findings, place “No author findings in this review” in `main` before the tree. If there are no auxiliary claims either, omit the empty `doc-plan` and keep the status in `main` under the same shared header.
-
-Re-review keeps stable IDs and renders only the recorded delta. Label fixed / still open / new inline on finding rows, rather than creating a second status hierarchy. An open finding is new when `round_found` equals this round; status remains the recorded `open`. Keep `no-longer-applies` distinct with its recorded reason. Omit dropped findings. Counts always describe the complete recorded open author set.
-
-The shared packer also checks planning conventions. Reviews can legitimately emit warnings about trigger → result titles, title/tag word counts, more than five findings, missing `aux="scope"`, or a `doc-note` auxiliary block that the exhibit linter does not count. Inspect and report such warnings; do not rewrite approved findings, relabel Method as scope, suppress lint, or add build decisions just to clear them. Packing errors must be fixed.
+Re-review keeps stable IDs and renders only the recorded delta. Label fixed / still open / new beside findings instead of creating a second status hierarchy. An open finding is new when `round_found` equals this round; status remains the recorded `open`. Keep `no-longer-applies` distinct with its recorded reason. Omit dropped findings. Counts always describe the complete recorded open author set.
 
 ## HTML comments and fidelity
 
-Keep the shared comment buttons and response dock. Comments and copied responses are feedback data, not approval, merge readiness, or triage changes. Re-verify user feedback before changing the recorded findings. Do not add `doc-ask` planning questions, schema editing, or runnable mock controls. The shared runtime owns the persisted theme control and light print behavior. Open parent rows stay in document flow. Review does not add bespoke filters, theme scripts, or print state hooks.
+Keep the shared comment buttons and response dock. Comments and copied responses are feedback data, not approval, merge readiness, or triage changes. Re-verify user feedback before changing the recorded findings. Do not add `doc-ask` planning questions, schema editing, or runnable mock controls. The shared runtime owns the persisted theme control and light print behavior. All findings and supporting sections stay in the document flow. Review does not add bespoke filters, theme scripts, or print state hooks.
 
 Escape recorded prose and attributes. Evidence inside inert `script type="text/plain"` is raw source text, not HTML entities or executable JavaScript. If recorded evidence contains a closing script tag, use the runtime-supported `textarea class="src"` wrapper with HTML-escaped text instead; this preserves the evidence without ending the inert source wrapper or altering its characters. Validate navigation URLs. Preserve the approved IDs, content, severity, status, confidence and origin. Compare the source and packed report content and verify inline CSS/JS match the resolved shared runtime before sharing. Regenerate the packed example after source or shared runtime changes; never hand-edit the packed runtime.
 

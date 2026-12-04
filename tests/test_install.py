@@ -248,8 +248,11 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('<script data-htmlplan>', text)
         self.assertNotIn('href="../../../plan/runtime/', text)
         self.assertNotIn('src="../../../plan/runtime/', text)
-        self.assertIn('<doc-plan', text)
-        self.assertIn('id="delivery"', text)
+        self.assertIn('<header data-document-kind="Report">', text)
+        main = text.partition('\n<main>')[2].partition('\n</main>')[0]
+        for section in ('delivery', 'retry-fix', 'coverage'):
+            self.assertRegex(main, rf'<section id="{section}">\s*<h2>')
+        self.assertNotRegex(main, r'<(?:doc-plan|doc-claim|details)\b|<doc-code\b[^>]*\bcollapsed\b')
 
     def test_ship_plan_packs_without_source_checkout(self):
         self.run_install('-a', 'codex', '--root', 'ship', '--copy', '-y')

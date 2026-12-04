@@ -456,9 +456,9 @@ if (S.loaded?.seen) S.seen = S.loaded.seen;
 let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ answers: readAnswers(true), comments: S.comments, drafts: S.drafts, strikes: S.strikes, seen: S.seen })); } catch {} }, 250); refreshChrome(); }
 
 /* ── section context for labels ── */
-function sectionOf(el) { let n = el; while (n && n !== document.body) { let p = n; while (p) { if (p.matches?.('h2[data-sec]')) return p; let s = p.previousElementSibling; while (s) { if (s.matches('h2[data-sec]')) return s; const inner = s.querySelectorAll?.('h2[data-sec]'); if (inner?.length) return inner[inner.length - 1]; s = s.previousElementSibling; } p = null; } n = n.parentElement; } return null; }
+function sectionOf(el) { const section = el.closest?.('main > section[data-section]'); if (section) return section; let n = el; while (n && n !== document.body) { let p = n; while (p) { if (p.matches?.('h2[data-sec]')) return p; let s = p.previousElementSibling; while (s) { if (s.matches('h2[data-sec]')) return s; const inner = s.querySelectorAll?.('h2[data-sec]'); if (inner?.length) return inner[inner.length - 1]; s = s.previousElementSibling; } p = null; } n = n.parentElement; } return null; }
 const claimRef = (c) => `${c.dataset.no || c.getAttribute('aux') || ''} ${words(c.dataset.claim || '', 7)}`.trim();
-const secLabel = (el) => { const c = el.closest?.('doc-claim'); if (c) return claimRef(c); const s = sectionOf(el); return s ? `§${s.dataset.sec} ${s.dataset.title}` : ''; };
+const secLabel = (el) => { const c = el.closest?.('doc-claim'); if (c) return claimRef(c); const s = sectionOf(el); return s ? (s.hasAttribute('data-section') ? s.dataset.title : `§${s.dataset.sec} ${s.dataset.title}`) : ''; };
 
 /* ───────────────────────── comments ───────────────────────── */
 let pop = null;
@@ -703,13 +703,27 @@ function refreshChrome() {
   const btn = bar.querySelector('.nw-respond'); btn.innerHTML = '';
   const ans = readAnswers(); const asks = $$('doc-ask'); const nTodo = asks.filter((a) => askTodo(a, ans)).length;
   btn.append(r.nAsks || n ? 'Respond' : 'Comment', n ? h('span', { class: 'n' }, String(n)) : (asks.length && !nTodo ? h('span', { class: 'n ok' }, '✓') : ''));
-  const nx = bar.querySelector('.nw-next'); nx.hidden = !nTodo; nx.textContent = `${nTodo} to answer ↓`;
+  const nx = bar.querySelector('.nw-next'); nx.hidden = !nTodo;
+  const sectioned = document.body.classList.contains('document-sections');
+  nx.textContent = sectioned ? 'Answer' : `${nTodo} to answer ↓`;
+  nx.setAttribute('aria-label', nTodo ? `Answer the next decision (${nTodo} remaining)` : 'Answer the next decision');
   const status = $('.nw-dock-status', bar);
   if (status) {
     const text = asks.length ? `${asks.length - nTodo} / ${asks.length} reviewed` : n ? `${n} feedback item${n === 1 ? '' : 's'}` : 'No feedback yet';
     if (status.textContent !== text) status.textContent = text;
   }
-  asks.forEach((ask, i) => { const ch = askChanged(ask, ans), todo = askTodo(ask, ans); const kd = ask.getAttribute('kind') || 'decision'; ask.dataset.n = `${kd[0].toUpperCase() + kd.slice(1)} ${i + 1} of ${asks.length}`; ask.classList.toggle('changed', ch); ask.classList.toggle('todo', todo); $$(`.nw-toc a[href="#${CSS.escape(ask.id)}"]`).forEach((a) => { a.classList.toggle('changed', ch); a.classList.toggle('todo', todo); }); });
+  asks.forEach((ask, i) => {
+    const ch = askChanged(ask, ans), todo = askTodo(ask, ans);
+    const kd = ask.getAttribute('kind') || 'decision';
+    ask.dataset.n = `${kd[0].toUpperCase() + kd.slice(1)} ${i + 1} of ${asks.length}`;
+    ask.classList.toggle('changed', ch); ask.classList.toggle('todo', todo);
+    const state = $('.document-answer-status', ask);
+    if (state) {
+      $('.document-question', ask)?.setAttribute('data-number', String(i + 1).padStart(2, '0'));
+      state.textContent = ch ? 'Changed' : todo ? 'To answer' : 'As proposed';
+    }
+    $$(`.nw-toc a[href="#${CSS.escape(ask.id)}"]`).forEach((a) => { a.classList.toggle('changed', ch); a.classList.toggle('todo', todo); });
+  });
 }
 function onFormChange() { const ans = readAnswers(); applyIfs(ans); $$('doc-ask input[data-play]:checked').forEach((inp) => { if (ownAnswer(inp.closest('doc-ask'), ans)) return; const grp = inp.name || inp.dataset.play; if (lastPlay[grp] === inp.dataset.play) return; lastPlay[grp] = inp.dataset.play; const [mname, tname] = inp.dataset.play.split(/[.:\/]/); const mc = machines[mname] || Object.values(machines)[0]; if (mc) mc.play(tname || mname); }); $$('doc-ask input[type=range]').forEach((r) => { const o = r.parentElement.querySelector('output'); if (o) o.value = r.value; }); save(); }
 
@@ -728,7 +742,9 @@ function deciderWords() {
   return parts.join(' ').split(/\s+/).filter(Boolean).length;
 }
 function readingMeter(main) {
-  const wordCount = $('doc-plan') ? deciderWords() : main.innerText.trim().split(/\s+/).filter(Boolean).length;
+  const isSectionedPlan = main.hasAttribute('data-plan-size') && document.body.classList.contains('document-sections');
+  const readingText = isSectionedPlan ? [...$$(':scope > section:not([data-reading="build"], #builder)', main), $('.document-hero')].filter(Boolean).map((node) => node.innerText).join(' ') : main.innerText;
+  const wordCount = $('doc-plan') ? deciderWords() : readingText.trim().split(/\s+/).filter(Boolean).length;
   const fill = h('i'); const pct = h('span', { class: 'pct' }, '00%');
   const meter = h('div', { class: 'nw-meter' }, h('div', { class: 'nw-progress' }, h('div', { class: 'bar' }, fill), pct),
     h('div', { class: 'nw-read', title: `${wordCount} words in the main reading path` }, `${Math.max(1, Math.round(wordCount / 230))} min read`));
@@ -737,9 +753,28 @@ function readingMeter(main) {
   if ('ResizeObserver' in window) new ResizeObserver(update).observe(main);
   return meter;
 }
+function sectionContents(layout) {
+  const main = $(':scope > main', layout);
+  return $$(':scope > section:not([data-toc="off"])', main).flatMap((el, i) => {
+    const heading = $(':scope > h2, :scope > .document-brief > h2', el);
+    const title = el.dataset.contents?.trim() || heading?.textContent.trim();
+    if (!title) return [];
+    if (!el.id) {
+      const base = `section-${i + 1}`;
+      let id = base, duplicate = 1;
+      while (document.getElementById(id)) id = `${base}-${++duplicate}`;
+      el.id = id;
+    }
+    el.dataset.section = '';
+    el.dataset.title = title;
+    return [{ el, cls: 'h2', text: title }];
+  });
+}
 function buildToc(layout) {
   const items = []; let sec = 0;
-  $$('h2, h3, doc-ask, doc-plan > doc-claim').forEach((el) => {
+  const sectioned = layout && document.body.classList.contains('document-sections');
+  if (sectioned) items.push(...sectionContents(layout));
+  else $$('h2, h3, doc-ask, doc-plan > doc-claim').forEach((el) => {
     if (el.closest('.nw-sheet, doc-mock, template, [data-toc="off"]')) return;
     if (el.tagName === 'DOC-CLAIM') { items.push({ el, cls: 'h2', text: `${el.dataset.no ? el.dataset.no + '  ' : ''}${el.dataset.claim}` }); return; }
     if (el.tagName === 'H2') { sec++; el.dataset.sec = sec; el.dataset.title = el.textContent.trim(); if (!el.id) el.id = 's' + sec; if (!el.querySelector('.sec-n') && !document.body.matches('[data-numbers="off"]')) el.prepend(h('span', { class: 'sec-n' }, '§' + String(sec).padStart(2, '0'))); el.append(h('a', { class: 'anchor', href: '#' + el.id }, '#')); items.push({ el, cls: 'h2', text: el.dataset.title }); }
@@ -748,7 +783,7 @@ function buildToc(layout) {
   });
   if (layout ? !items.length : items.filter((i) => i.cls !== 'h3').length < 3) return null;
   const plan = $('doc-plan');
-  const make = () => h('nav', { class: 'nw-toc', 'aria-label': 'Document contents' }, h('div', { class: 'ttl' }, plan ? 'Tree' : 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => closeSheet({ restoreFocus: false }) }, it.text)));
+  const make = () => h('nav', { class: 'nw-toc', 'aria-label': 'Document contents' }, h('div', { class: 'ttl' }, plan || sectioned ? 'Tree' : 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => { closeSheet({ restoreFocus: false }); if (sectioned) setCurrent(links.get(it.el.id)); } }, it.text)));
   const rail = make();
   rail.classList.add('rail');
   if (layout) layout.prepend(rail); else document.body.append(rail);
@@ -760,7 +795,16 @@ function buildToc(layout) {
     link?.setAttribute('aria-current', 'location');
   };
   setCurrent(links.values().next().value);
-  if ('IntersectionObserver' in window) {
+  if (sectioned) {
+    const update = () => {
+      const item = items.findLast((it) => it.el.getBoundingClientRect().top < innerHeight * .35) || items[0];
+      const link = links.get(item.el.id);
+      if (!link.classList.contains('on')) setCurrent(link);
+    };
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+  } else if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       const visible = entries.findLast((entry) => entry.isIntersecting);
       if (visible) setCurrent(links.get(visible.target.id));
@@ -1245,6 +1289,7 @@ const MOCK_BASE = `:host{all:initial;display:block} *,*::before,*::after{box-siz
     getScale() gives the current visual scale so badges stay legible; resolveRef(name) → {x,y} in % for ref= pins. */
 function mountPins(host, layer, keyBase, labelBase, getScale = () => 1, resolveRef = () => null) {
   const pins = $$(':scope > doc-pin', host); if (!pins.length) return () => {};
+  const keepInside = !!host.closest('.document-sections');
   const dots = pins.map((p, i) => {
     const num = i + 1;
     const dot = h('button', { class: 'nw-pin-dot', 'aria-label': 'Pin ' + num }, String(num));
@@ -1259,7 +1304,10 @@ function mountPins(host, layer, keyBase, labelBase, getScale = () => 1, resolveR
     dots.forEach(({ dot, p }) => { let x, y; const ref = p.getAttribute('ref'); const anc = p.getAttribute('anchor') || 'tr'; let [dx, dy] = (p.getAttribute('offset') || '').split(',').map(parseFloat); if (isNaN(dx)) { dx = ref ? (/l/.test(anc) ? -1 : /r/.test(anc) ? 1 : 0) * size * 0.4 : 0; dy = ref ? (/t/.test(anc) ? -1 : /b/.test(anc) ? 1 : 0) * size * 0.4 : 0; }
       if (ref) { const r = resolveRef(ref, p.getAttribute('anchor') || 'tr'); if (r) { x = r.x; y = r.y; dot.classList.remove('lost'); dot.removeAttribute('title'); } else { x = 50; y = 50; dot.title = `ref="${ref}" not found`; dot.classList.add('lost'); } }
       else { [x, y] = (p.getAttribute('at') || '50,50').split(',').map(parseFloat); }
-      dot.style.cssText = `left:calc(${x}% + ${dx || 0}px);top:calc(${y}% + ${dy || 0}px);width:${size}px;height:${size}px;font-size:${Math.round(size / 2)}px;line-height:${size - 4}px`; }); };
+      const xPos = `calc(${x}% + ${dx || 0}px)`;
+      // Keep an edge pin fully in the reading column rather than clipping its hit target.
+      const left = keepInside ? `clamp(min(${size / 2}px, 50%), ${xPos}, max(50%, calc(100% - ${size / 2}px)))` : xPos;
+      dot.style.cssText = `left:${left};top:calc(${y}% + ${dy || 0}px);width:${size}px;height:${size}px;font-size:${Math.round(size / 2)}px;line-height:${size - 4}px`; }); };
   place(); return place;
 }
 function mockZoomButton(stage, build) { const b = h('button', { class: 'fig-zoom', title: 'View full size', 'aria-label': 'View full size', onclick: (e) => { e.stopPropagation(); openSheet('Mockup', h('div', { style: 'overflow:auto;max-height:72vh' }, build())); } }, '⤢'); stage.append(b); return b; }
@@ -1376,7 +1424,15 @@ define('doc-changes', (el) => {
 /* ── doc-ask ──────────────────────────────────────── */
 define('doc-ask', (el) => {
   if (el.getAttribute('q') && !el.querySelector(':scope > p')) el.prepend(h('p', null, el.getAttribute('q')));
-  const inPlan = !!el.closest('doc-plan');
+  const sectioned = document.body.classList.contains('document-sections');
+  if (sectioned) {
+    const question = $(':scope > p, :scope > h3, :scope > h4', el);
+    if (question) {
+      question.classList.add('document-question');
+      question.after(h('span', { class: 'document-answer-status' }));
+    }
+  }
+  const inPlan = !!el.closest('doc-plan, main[data-plan-size]');
   $$('label', el).forEach((lab) => { const inp = lab.querySelector(':scope > input[type=radio], :scope > input[type=checkbox]'); if (!inp) return; const span = h('span'); [...lab.childNodes].forEach((n) => { if (n !== inp) span.append(n); }); lab.append(span); if (inp.checked && !el.hasAttribute('neutral')) { const first = span.querySelector('small'); const tag = h('span', { class: 'sug' }, inPlan ? 'Recommended' : 'Suggested'); first ? span.insertBefore(tag, first) : span.append(tag); }
     // adds="Migration; API field": what picking this option adds to the build, as chips
     const adds = (lab.getAttribute('adds') || '').split(';').map((a) => a.trim()).filter(Boolean); if (adds.length) span.append(h('span', { class: 'adds' }, adds.map((a) => h('i', null, a)))); });
@@ -1399,6 +1455,7 @@ function mountDocumentShell() {
   const main = $('body > main');
   if (!hero || !main || (!hero.hasAttribute('data-document-kind') && !$('doc-plan', main))) return null;
   document.body.classList.add('document-shared');
+  if (hero.hasAttribute('data-document-kind') && !$('doc-plan', main)) document.body.classList.add('document-sections');
 
   const tools = $('body > .document-tools') || h('div', { class: 'document-tools' });
   const label = $('.document-kind', tools) || h('span', { class: 'document-kind' });
@@ -1482,7 +1539,7 @@ function boot() {
   prepPlans();
   const toc = buildToc(layout);
   $$('doc-ask').forEach((a, i) => { if (!a.id) a.id = 'ask-n' + (i + 1); });
-  $$('a[href^="#"]').forEach((a) => { if (a.closest('.nw-toc') || a.textContent.trim()) return; const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) { a.textContent = a.getAttribute('href'); return; } const sec = t.matches('h2[data-sec]') ? t : sectionOf(t); const own = t.matches('h2') ? '' : (t.getAttribute('label') || t.getAttribute('caption') || t.querySelector?.(':scope > p')?.textContent || t.textContent || '').trim(); a.textContent = (sec ? `§${sec.dataset.sec}${t === sec ? ' ' + sec.dataset.title : ''}` : '') + (t !== sec && own ? (sec ? ' › ' : '') + words(own, 6) : ''); });
+  $$('a[href^="#"]').forEach((a) => { if (a.closest('.nw-toc') || a.textContent.trim()) return; const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) { a.textContent = a.getAttribute('href'); return; } const sec = t.matches('h2[data-sec]') ? t : sectionOf(t); const own = t.matches('h2') ? '' : (t.getAttribute('label') || t.getAttribute('caption') || t.querySelector?.(':scope > p')?.textContent || t.textContent || '').trim(); a.textContent = (sec ? (sec.hasAttribute('data-section') ? sec.dataset.title : `§${sec.dataset.sec}${t === sec ? ' ' + sec.dataset.title : ''}`) : '') + (t !== sec && own ? (sec ? ' › ' : '') + words(own, 6) : ''); });
   upgradeAll();
   if (toc && (layout || $('doc-plan'))) toc.rail.append(readingMeter($('main') || document.body));
   // snapshot defaults BEFORE restoring saved answers

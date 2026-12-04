@@ -88,7 +88,7 @@ Every implementation starts with discovery under `references/modules/engineering
 | Decompose a system | `references/modules/system-decomposition/guide.md` | Broad brief needs responsibilities or contracts; decomposition-only stops at analysis |
 | Pressure-test a decision | `references/modules/decision-room/guide.md` | Consequential choice unsettled |
 | Shape the experience or interface | `references/roots/design/guide.md` | Needs, content, flow, states, usability, visual direction, a mock or components |
-| Interactive plan | `references/modules/plan/guide.md` | HTML plan requested, or a complex multi-file change needs a reviewable tree |
+| Interactive plan | `references/modules/plan/guide.md` | HTML plan requested, or a complex multi-file change needs a reviewable document |
 | Plan failure cases | `references/modules/test-plan/guide.md` | Risk or request warrants a test plan |
 | Make it runnable | `references/roots/setup-project/guide.md` | Dependencies, environment, startup or a verification recipe (focused mode) |
 | Engineer the change | `references/modules/engineering/guide.md` | Discovery, cause tracing, state modeling, implementation |
@@ -108,7 +108,7 @@ Every implementation starts with discovery under `references/modules/engineering
 - Read each selected guide and honor its contract for the chosen path.
 - Unknown stage names need clarification. A missing required skill is a reported blocker, not a silent substitute.
 
-**HTML planning.** Use the bundled guide, runtime, block reference and examples (source `plan/`, installed `references/modules/plan/`); prefer `examples/sample-plan.html` (contents rail, grouped expand/collapse, light/dark switch). Routine clear work stays in a concise plan. For review-before-build, hand over the packed page and wait for the user before affected implementation (existing authorization and settled decisions still apply); planning-only ends with the page.
+**HTML planning.** Use the bundled guide, runtime, block reference and examples (source `plan/`, installed `references/modules/plan/`); prefer `examples/sample-plan.html` (open sections, contents rail, light/dark switch). Routine clear work stays in a concise plan. For review-before-build, hand over the packed page and wait for the user before affected implementation (existing authorization and settled decisions still apply); planning-only ends with the page.
 
 ## 5. Routine path
 
