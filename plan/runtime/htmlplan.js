@@ -652,15 +652,33 @@ function buildResponse() {
 }
 
 /* ───────────────────────── chrome: bar, sheet, toc ───────────────────────── */
-let bar, sheetBg;
-function closeSheet() { sheetBg?.remove(); sheetBg = null; }
+let bar, sheetBg, sheetReturnFocus;
+function closeSheet({ restoreFocus = true } = {}) {
+  if (!sheetBg) return;
+  sheetBg.remove();
+  sheetBg = null;
+  if (restoreFocus && sheetReturnFocus?.isConnected) sheetReturnFocus.focus({ preventScroll: true });
+  sheetReturnFocus = null;
+}
 function openSheet(title, bodyNodes, footerNodes, opt = {}) {
   closeSheet();
+  const shared = document.body.classList.contains('document-shared');
+  if (shared) sheetReturnFocus = document.activeElement;
   sheetBg = h('div', { class: 'nw-sheet-bg', onclick: (e) => { if (e.target === sheetBg) closeSheet(); } },
     h('div', { class: 'nw-sheet' + (opt.cls ? ' ' + opt.cls : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('header', null, h('div', { class: 'nw-sheet-hd' }, h('h3', null, title), opt.sub ? h('p', { class: 'nw-sheet-sub' }, opt.sub) : null), h('button', { class: 'nw-sheet-x', title: 'Close', 'aria-label': 'Close', onclick: closeSheet }, '×')),
       h('div', { class: 'body' }, bodyNodes), footerNodes ? h('footer', null, footerNodes) : null));
   document.body.append(sheetBg);
+  if (shared) {
+    $('.nw-sheet-x', sheetBg).focus({ preventScroll: true });
+    sheetBg.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const stops = $$('button, a[href], input, select, textarea, [tabindex]', sheetBg)
+        .filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+      const end = e.shiftKey ? stops[0] : stops.at(-1);
+      if (e.target === end) { e.preventDefault(); (e.shiftKey ? stops.at(-1) : stops[0]).focus(); }
+    });
+  }
 }
 function openResponse() {
   const r = buildResponse();
@@ -686,6 +704,11 @@ function refreshChrome() {
   const ans = readAnswers(); const asks = $$('doc-ask'); const nTodo = asks.filter((a) => askTodo(a, ans)).length;
   btn.append(r.nAsks || n ? 'Respond' : 'Comment', n ? h('span', { class: 'n' }, String(n)) : (asks.length && !nTodo ? h('span', { class: 'n ok' }, '✓') : ''));
   const nx = bar.querySelector('.nw-next'); nx.hidden = !nTodo; nx.textContent = `${nTodo} to answer ↓`;
+  const status = $('.nw-dock-status', bar);
+  if (status) {
+    const text = asks.length ? `${asks.length - nTodo} / ${asks.length} reviewed` : n ? `${n} feedback item${n === 1 ? '' : 's'}` : 'No feedback yet';
+    if (status.textContent !== text) status.textContent = text;
+  }
   asks.forEach((ask, i) => { const ch = askChanged(ask, ans), todo = askTodo(ask, ans); const kd = ask.getAttribute('kind') || 'decision'; ask.dataset.n = `${kd[0].toUpperCase() + kd.slice(1)} ${i + 1} of ${asks.length}`; ask.classList.toggle('changed', ch); ask.classList.toggle('todo', todo); $$(`.nw-toc a[href="#${CSS.escape(ask.id)}"]`).forEach((a) => { a.classList.toggle('changed', ch); a.classList.toggle('todo', todo); }); });
 }
 function onFormChange() { const ans = readAnswers(); applyIfs(ans); $$('doc-ask input[data-play]:checked').forEach((inp) => { if (ownAnswer(inp.closest('doc-ask'), ans)) return; const grp = inp.name || inp.dataset.play; if (lastPlay[grp] === inp.dataset.play) return; lastPlay[grp] = inp.dataset.play; const [mname, tname] = inp.dataset.play.split(/[.:\/]/); const mc = machines[mname] || Object.values(machines)[0]; if (mc) mc.play(tname || mname); }); $$('doc-ask input[type=range]').forEach((r) => { const o = r.parentElement.querySelector('output'); if (o) o.value = r.value; }); save(); }
@@ -704,16 +727,17 @@ function deciderWords() {
   $$('doc-ask').forEach((a) => { const c = a.cloneNode(true); c.querySelectorAll('textarea, input, .own-answer').forEach((x) => x.remove()); parts.push(c.textContent); });
   return parts.join(' ').split(/\s+/).filter(Boolean).length;
 }
-function readingMeter() {
-  const words = deciderWords(); const fill = h('i'); const pct = h('span', { class: 'pct' }, '00%');
+function readingMeter(main) {
+  const wordCount = $('doc-plan') ? deciderWords() : main.innerText.trim().split(/\s+/).filter(Boolean).length;
+  const fill = h('i'); const pct = h('span', { class: 'pct' }, '00%');
   const meter = h('div', { class: 'nw-meter' }, h('div', { class: 'nw-progress' }, h('div', { class: 'bar' }, fill), pct),
-    h('div', { class: 'nw-read', title: `${words} words to read before deciding` }, `${Math.max(1, Math.round(words / 230))} min read`));
-  const main = $('main') || document.body;
+    h('div', { class: 'nw-read', title: `${wordCount} words in the main reading path` }, `${Math.max(1, Math.round(wordCount / 230))} min read`));
   const update = () => { const r = main.getBoundingClientRect(); const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))); fill.style.width = p * 100 + '%'; pct.textContent = String(Math.round(p * 100)).padStart(2, '0') + '%'; };
   addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
+  if ('ResizeObserver' in window) new ResizeObserver(update).observe(main);
   return meter;
 }
-function buildToc() {
+function buildToc(layout) {
   const items = []; let sec = 0;
   $$('h2, h3, doc-ask, doc-plan > doc-claim').forEach((el) => {
     if (el.closest('.nw-sheet, doc-mock, template, [data-toc="off"]')) return;
@@ -722,15 +746,28 @@ function buildToc() {
     else if (el.tagName === 'H3') { if (!el.id) el.id = 's' + sec + '-' + (items.length + 1); items.push({ el, cls: 'h3', text: el.textContent.trim() }); }
     else { if (!el.id) el.id = 'ask-' + (items.length + 1); const q = el.querySelector(':scope > p, :scope > h3, :scope > h4')?.textContent.trim() || el.id; items.push({ el, cls: 'ask', text: words(q, 7) }); }
   });
-  if (items.filter((i) => i.cls !== 'h3').length < 3) return null;
+  if (layout ? !items.length : items.filter((i) => i.cls !== 'h3').length < 3) return null;
   const plan = $('doc-plan');
-  const mk = () => h('nav', { class: 'nw-toc' }, h('div', { class: 'ttl' }, plan ? 'Tree' : 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => closeSheet() }, it.text)));
-  const rail = mk(); rail.classList.add('rail'); document.body.append(rail); document.body.classList.add('has-toc');
-  if (plan) rail.append(readingMeter());
+  const make = () => h('nav', { class: 'nw-toc', 'aria-label': 'Document contents' }, h('div', { class: 'ttl' }, plan ? 'Tree' : 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => closeSheet({ restoreFocus: false }) }, it.text)));
+  const rail = make();
+  rail.classList.add('rail');
+  if (layout) layout.prepend(rail); else document.body.append(rail);
+  document.body.classList.add('has-toc');
   const links = new Map($$('a', rail).map((a) => [a.getAttribute('href').slice(1), a]));
-  const io = new IntersectionObserver((ents) => { ents.forEach((en) => { if (en.isIntersecting) { $$('a.on', rail).forEach((a) => a.classList.remove('on')); links.get(en.target.id)?.classList.add('on'); } }); }, { rootMargin: '0px 0px -70% 0px' });
-  items.forEach((it) => io.observe(it.el));
-  return mk;
+  const setCurrent = (link) => {
+    $$('a.on', rail).forEach((a) => { a.classList.remove('on'); a.removeAttribute('aria-current'); });
+    link?.classList.add('on');
+    link?.setAttribute('aria-current', 'location');
+  };
+  setCurrent(links.values().next().value);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      const visible = entries.findLast((entry) => entry.isIntersecting);
+      if (visible) setCurrent(links.get(visible.target.id));
+    }, { rootMargin: '0px 0px -70% 0px' });
+    items.forEach((it) => io.observe(it.el));
+  }
+  return { make, rail };
 }
 
 /* ───────────────────────── elements ───────────────────────── */
@@ -1357,6 +1394,31 @@ define('doc-cases', (el) => { const cap = el.getAttribute('caption'); if (cap &&
 function upgradeWithin(root) { $$('doc-code, doc-flow, doc-seq, doc-schema, doc-tree, doc-calls, doc-mock, doc-shot, doc-quote', root).forEach((el) => { const d = defs.find(([t]) => t === el.tagName.toLowerCase()); if (d && !el._nw) { el._nw = true; d[1](el); } }); }
 
 /* ───────────────────────── shared document theme ───────────────────────── */
+function mountDocumentShell() {
+  const hero = $('body > header');
+  const main = $('body > main');
+  if (!hero || !main || (!hero.hasAttribute('data-document-kind') && !$('doc-plan', main))) return null;
+  document.body.classList.add('document-shared');
+
+  const tools = $('body > .document-tools') || h('div', { class: 'document-tools' });
+  const label = $('.document-kind', tools) || h('span', { class: 'document-kind' });
+  label.textContent = hero.dataset.documentKind?.trim() || ($('doc-plan[size], doc-ask', main) ? 'Implementation plan' : 'Document');
+  tools.prepend(label);
+  document.body.prepend(tools);
+
+  hero.classList.add('document-hero');
+  const glyph = svg('svg', { class: 'document-glyph', viewBox: '0 0 16 16', width: 56, height: 56, 'aria-hidden': 'true', focusable: 'false', 'shape-rendering': 'crispEdges' },
+    svg('rect', { width: 16, height: 16, fill: 'var(--accent)' }),
+    svg('path', { d: 'M4 3H10V4H11V5H12V13H4ZM5 4V12H11V6H9V4ZM6 7H10V8H6ZM6 9H10V10H6Z', fill: 'var(--paper)', 'fill-rule': 'evenodd' }));
+  const title = $('h1', hero);
+  if (title) title.before(glyph); else hero.prepend(glyph);
+  hero.after(h('hr', { class: 'document-rule' }));
+
+  const layout = h('div', { class: 'document-layout' });
+  main.before(layout);
+  layout.append(main);
+  return layout;
+}
 function initTheme() {
   const explicit = document.documentElement.dataset.theme;
   let theme = explicit === 'light' || explicit === 'dark' ? explicit : 'dark';
@@ -1367,11 +1429,14 @@ function initTheme() {
   document.documentElement.dataset.theme = theme;
 }
 function setupThemeToggle() {
-  let button = document.querySelector('.document-tools .theme-toggle, #theme-toggle');
+  let button = $('.document-tools .theme-toggle, #theme-toggle');
+  let tools = $('body > .document-tools');
   if (!button) {
-    let tools = document.querySelector('.document-tools');
+    tools ||= $('.document-tools');
     if (!tools) { tools = h('div', { class: 'document-tools' }); document.body.prepend(tools); }
     button = h('button', { type: 'button', id: 'theme-toggle', class: 'theme-toggle' });
+    tools.append(button);
+  } else if (document.body.classList.contains('document-shared') && tools && !tools.contains(button)) {
     tools.append(button);
   }
   const label = () => {
@@ -1393,16 +1458,33 @@ function setupThemeToggle() {
 }
 initTheme();
 
+function mountResponseDock(toc, feedbackOff, shared) {
+  const contents = toc ? h('button', { type: 'button', class: 'nw-toc-btn', title: 'Contents', 'aria-label': 'Open document contents', onclick: () => openSheet('Contents', toc.make()) }, '☰') : null;
+  if (feedbackOff && !contents) return;
+  const controls = [contents,
+    !feedbackOff && h('button', { type: 'button', class: 'nw-next', hidden: '', title: 'Go to the next decision', onclick: nextAsk }),
+    !feedbackOff && h('button', { type: 'button', class: 'nw-respond', onclick: openResponse }, 'Respond')];
+  const dock = h('div', { class: 'nw-bar', 'data-readonly': feedbackOff },
+    shared ? h('div', { class: 'nw-dock-inner' },
+      h('span', { class: 'nw-dock-status', role: 'status', hidden: feedbackOff }),
+      h('div', { class: 'nw-dock-actions' }, controls)) : controls);
+  if (!shared && feedbackOff) contents.style.display = 'block';
+  bar = feedbackOff ? null : dock;
+  document.body.append(dock);
+}
+
 /* ───────────────────────── boot ───────────────────────── */
 function boot() {
+  const layout = mountDocumentShell();
   setupThemeToggle();
   if (!$('meta[name=viewport]')) document.head.append(h('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }));
   $$('body table').forEach((t) => { if (!t.closest('.table-wrap, doc-code, .sc-ent, doc-mock, template, .nw-sheet, doc-ask')) { const w = h('div', { class: 'table-wrap' }); t.replaceWith(w); w.append(t); } });
   prepPlans();
-  const tocMk = buildToc();
+  const toc = buildToc(layout);
   $$('doc-ask').forEach((a, i) => { if (!a.id) a.id = 'ask-n' + (i + 1); });
   $$('a[href^="#"]').forEach((a) => { if (a.closest('.nw-toc') || a.textContent.trim()) return; const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) { a.textContent = a.getAttribute('href'); return; } const sec = t.matches('h2[data-sec]') ? t : sectionOf(t); const own = t.matches('h2') ? '' : (t.getAttribute('label') || t.getAttribute('caption') || t.querySelector?.(':scope > p')?.textContent || t.textContent || '').trim(); a.textContent = (sec ? `§${sec.dataset.sec}${t === sec ? ' ' + sec.dataset.title : ''}` : '') + (t !== sec && own ? (sec ? ' › ' : '') + words(own, 6) : ''); });
   upgradeAll();
+  if (toc && (layout || $('doc-plan'))) toc.rail.append(readingMeter($('main') || document.body));
   // snapshot defaults BEFORE restoring saved answers
   Object.values(machines).forEach((mc) => mc.reset(true));   // after every block exists, so bindings resolve
   $$('doc-ask input[data-play]:checked').forEach((inp) => { lastPlay[inp.name || inp.dataset.play] = inp.dataset.play; });   // a pre-checked option must not autoplay on load
@@ -1418,11 +1500,7 @@ function boot() {
     commentable(el, key, label);
   });
   const feedbackOff = document.body.dataset.feedback === 'off' || $('meta[name="htmlplan"][content~="readonly"]');
-  if (!feedbackOff) {
-    bar = h('div', { class: 'nw-bar' }, tocMk ? h('button', { class: 'nw-toc-btn', title: 'Contents', onclick: () => openSheet('Contents', tocMk()) }) : null, h('button', { class: 'nw-next', hidden: '', title: 'Go to the next decision', onclick: nextAsk }), h('button', { class: 'nw-respond', onclick: openResponse }, 'Respond'));
-    if (tocMk) bar.firstChild.textContent = '☰';
-    document.body.append(bar);
-  } else if (tocMk) { bar = null; document.body.append(h('div', { class: 'nw-bar' }, h('button', { class: 'nw-toc-btn', style: 'display:block', onclick: () => openSheet('Contents', tocMk()) }, '☰'))); }
+  mountResponseDock(toc, !!feedbackOff, !!layout);
   if (!feedbackOff && 'IntersectionObserver' in window) {   // a decision counts as opened once most of it has been on screen for a moment, or the reader touches it
     const io = new IntersectionObserver((ents) => ents.forEach((en) => { const a = en.target; clearTimeout(a._seenT); if (en.isIntersecting) a._seenT = setTimeout(() => markSeen(a), 900); }), { threshold: 0.4 });
     $$('doc-ask').forEach((a) => { io.observe(a); a.addEventListener('pointerdown', () => markSeen(a)); });

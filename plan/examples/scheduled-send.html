@@ -17,8 +17,13 @@
 </style>
 <body>
 
-<header>
+<header data-document-kind="Implementation plan">
   <h1>Scheduling Sent Messages in PostBox</h1>
+  <p class="dek">Schedule a message for later, see it while it waits, and cancel it before it goes out.</p>
+  <dl class="document-meta">
+    <div><dt>Product</dt><dd>PostBox</dd></div>
+    <div><dt>Area</dt><dd>Composer and scheduled messages</dd></div>
+  </dl>
   <doc-changes new="5" changed="4"></doc-changes>
   <details class="thread"><summary>Why · 2 requests</summary>
     <doc-quote via="prompt" from="the user">add send later to the composer. I need to be able to cancel it, and it must never go out early</doc-quote>

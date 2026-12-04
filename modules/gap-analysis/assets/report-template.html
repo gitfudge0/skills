@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<header id="report-header"><h1>Gap analysis workshop</h1></header>
+<header id="report-header" data-document-kind="Gap analysis"><h1>Gap analysis workshop</h1></header>
 <main><doc-plan id="app" open="1"></doc-plan></main>
 <script>
 const DATA = __GAP_ANALYSIS_DATA__;
@@ -115,8 +115,9 @@ function sec(id,num,label,note,title,intro,inner){
 }
 function hero(){
   const m=DATA.meta||{}, reg=DATA.register||[];
+  const fields=[["Mode",m.mode||"run"],["Run",m.run_id],["Date",m.date]].filter(([,value])=>value);
   return `<h1>Gap analysis workshop</h1><p class="dek">${E(m.project||"Corpus review")} — reconstructed flows, gaps, and questions requiring human evidence.</p>
-    <p class="meta">${E(m.mode||"run")} · ${E(m.run_id||"")} · ${E(m.date||"")}</p>
+    <dl class="document-meta">${fields.map(([label,value])=>`<div><dt>${label}</dt><dd>${E(value)}</dd></div>`).join("")}</dl>
     <p>${tag("",((DATA.corpus||{}).doc_count||0)+" documents")} ${tag("",(DATA.flows||[]).length+" flows")} ${tag("",reg.length+" gaps")}
     ${tag("r",reg.filter(g=>g.discovery_cost==="never").length+" fail silently")}
     ${tag("",(DATA.assumptions||[]).filter(a=>a.importance==="high"&&!(a.sources||[]).length).length+" untested beliefs")}

@@ -645,42 +645,134 @@ body.has-toc { padding-left:290px; }
 body,body.has-toc { padding:0; }
 }
 
-/* ── claim-tree design ─────────────────────────────────
-   Every page with a <doc-plan> claim tree (plans, reviews, reports, decision rooms, gap and test
-   reports) reads like a short brief: warm near-black paper with a clay accent, sans text with mono
-   labels, square hairline panels, a 700px column, a Tree rail with reading progress, and a dock for
-   the response. Print uses the light version. Pages without a claim tree keep the defaults above. */
+/* ── shared claim-tree document ────────────────────────
+   One masthead, hero, reading layout and response dock for plans and reports. The body class
+   denotes the mounted shell. :has(doc-plan) keeps the content tokens available before boot. */
 @media screen {
-  :root:not([data-theme="light"]):has(doc-plan) {
+  :root:not([data-theme="light"]):has(doc-plan, .document-shared) {
     --paper:#141413; --card:#1a1a18; --sunk:#201f1d; --ink:#faf9f5; --ink-2:#b0aea5; --ink-3:#87867f;
-    --line:#2a2926; --line-2:#22211f; --accent:#d97757; --accent-soft:#33221b;
+    --line:rgba(250,249,245,.09); --line-2:rgba(250,249,245,.06); --accent:#d97757; --accent-soft:#33221b;
     --amber:#d97757; --amber-soft:#33221b; --green:#8fb996; --green-soft:#1f2a21;
     --red:#e0806b; --red-soft:#35201b; --blue:#8fb0d4; --blue-soft:#1c2530; --purple:#b6a3d1; --purple-soft:#26212e;
     --scrim:rgba(0,0,0,.55); --scrim-solid:rgba(0,0,0,.8);
   }
-  :root[data-theme="light"]:has(doc-plan) {
+  :root[data-theme="light"]:has(doc-plan, .document-shared) {
     --paper:#faf9f5; --card:#fff; --sunk:#f0eee6; --ink:#141413; --ink-2:#3d3d3a; --ink-3:#73726c;
     --line:#e3e0d6; --line-2:#ece9e0; --accent:#c15f3c; --accent-soft:#f7e6dd;
     --amber:#c15f3c; --amber-soft:#f7e6dd; --green:#4f7a56; --green-soft:#e9f1e9;
     --red:#b54a3a; --red-soft:#f8e4df; --blue:#3f6591; --blue-soft:#e8eef5; --purple:#6f5596; --purple-soft:#efeaf6;
   }
 }
-html:has(doc-plan) { font-size: 16px; scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent; }
-body:has(doc-plan) .pill { border-radius: 0; font: 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px; }
-body:has(doc-plan) { --col: 700px; --r: 0px; --r-sm: 0px; }
-body:has(doc-plan) :not(pre) > code { border-radius: 0; }
+html:has(doc-plan, .document-shared) {
+  --sans: "Anthropic Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
+  --mono: "Anthropic Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 17px; scroll-padding-top: 24px;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+}
+body:is(.document-shared, :has(doc-plan)) .pill { border-radius: 0; font: 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px; }
+body:is(.document-shared, :has(doc-plan)) { --col: 700px; --r: 0px; --r-sm: 0px; }
+body:is(.document-shared, :has(doc-plan)) :not(pre) > code { border-radius: 0; }
 
-/* header */
-body:has(doc-plan) > header { margin-bottom: 32px; }
-body:has(doc-plan) > header h1 { font: 500 34px/1.2 var(--sans); letter-spacing: -.01em; margin: 0 0 12px; }
-body:has(doc-plan) .plan-subtitle { display: block; background: none; padding: 0; border-radius: 0; margin: 0 0 16px; font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
-body:has(doc-plan) .dek { font-size: 17px; line-height: 1.6; color: var(--ink-2); }
-body:has(doc-plan) doc-changes { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); }
-body:has(doc-plan) > header > doc-note { border-radius: 0; background: transparent; border: 0; border-left: 2px solid var(--accent); padding: 2px 0 2px 14px; color: var(--ink-2); }
-body:has(doc-plan) details > summary { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); }
-body:has(doc-plan) details > summary::before { content: "+"; transform: none; } body:has(doc-plan) details[open] > summary::before { content: "−"; transform: none; }
-body:has(doc-plan) th { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); font-weight: 400; }
-body:has(doc-plan) .theme-toggle { border-radius: 0; font: 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+/* masthead and hero */
+body.document-shared {
+  --document-gutter: 32px;
+  --document-gap: 48px;
+  --document-rail: 220px;
+  padding: 0 0 72px;
+  overflow: visible;
+  font: 17px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+.document-shared > .document-tools {
+  max-width: none; margin: 0; padding: 24px var(--document-gutter);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.document-kind {
+  font: 13px/1.35 var(--mono); color: var(--ink-2); letter-spacing: .02em;
+  text-transform: uppercase; overflow-wrap: anywhere;
+}
+.document-shared .theme-toggle {
+  flex: none; margin-left: auto; border: 1px solid var(--line); border-radius: 0;
+  padding: 9px 11px; font: 12px/1 var(--mono); letter-spacing: .03em; text-transform: uppercase;
+  background: var(--ink); color: var(--paper);
+}
+.document-shared .theme-toggle:hover { opacity: .85; }
+.document-shared > .document-hero {
+  max-width: calc(var(--col) + 32px); margin: 0 auto; padding: 24px 16px 40px;
+}
+.document-glyph {
+  display: grid; place-items: center; width: 56px; height: 56px; margin: 0 0 28px;
+  background: var(--accent); color: var(--paper);
+}
+.document-glyph svg { display: block; }
+.document-shared > .document-hero h1 {
+  font: 500 34px/1.2 var(--sans); letter-spacing: normal; text-wrap: wrap;
+  overflow-wrap: anywhere; margin: 0 0 12px;
+}
+.document-shared > .document-hero .dek { max-width: 560px; margin: 0 0 32px; overflow-wrap: anywhere; }
+.document-shared > .document-hero > :last-child { margin-bottom: 0; }
+.document-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.document-meta > div { min-width: 0; }
+.document-meta dt { font: 12px/1.5 var(--mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .03em; }
+.document-meta dd { margin: 4px 0 0; font: 15px/1.6 var(--sans); color: var(--ink-2); overflow-wrap: anywhere; }
+.document-meta dd::before { content: "└"; color: var(--ink-3); margin-right: 8px; font: 12px var(--mono); }
+.document-hero > .document-meta + :is(.meta, .dek, doc-note, doc-changes) { margin-top: 16px; }
+.document-shared > .document-rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
+
+/* content and its in-flow, sticky rail */
+.document-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--col)) minmax(0, 1fr);
+  gap: 0 var(--document-gap); padding: 48px var(--document-gutter) 80px;
+  align-items: start;
+}
+.document-layout > main { grid-column: 2; grid-row: 1; min-width: 0; overflow-wrap: break-word; }
+.document-layout > .nw-toc.rail {
+  display: block; grid-column: 1; grid-row: 1; align-self: start;
+  position: sticky; inset: 24px auto auto; width: auto; max-height: calc(100vh - 96px);
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; min-width: 0;
+}
+.document-layout > .nw-toc.rail a { overflow-wrap: anywhere; }
+.document-layout > main h2 { font: 500 15px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 14px; padding: 0; }
+.document-layout > main h3 { font: 500 15px/1.5 var(--mono); letter-spacing: .02em; margin: 28px 0 10px; }
+.document-layout > main h2 .sec-n { position: static; display: inline; margin-right: 10px; }
+.document-layout > main > section { margin-bottom: 56px; }
+.document-layout > main > p, .document-layout > main > section > p { color: var(--ink-2); }
+.document-layout > main :where(table) th { padding: 9px 14px 7px; color: var(--ink-3); border-bottom-color: var(--line); }
+.document-layout > main :where(table) td { padding: 9px 14px; font: 15px/1.45 var(--sans); color: var(--ink-2); overflow-wrap: anywhere; border-bottom-color: var(--line); }
+.document-layout > main table tr:last-child td { border-bottom: 0; }
+.document-layout > main .table-wrap { background: var(--card); border: 1px solid var(--line); }
+.document-layout > main .table-wrap table { margin: 0; }
+.document-layout > main details[open]:not(.thread) > summary { border-bottom: 1px solid var(--line); }
+.document-layout > main :is(details:not(.thread), .table-wrap) { margin: 16px 0; }
+.document-layout > main details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.document-layout > main :is(h1, h2, h3, doc-claim, doc-ask) { scroll-margin-top: 24px; }
+.document-shared .wide { max-width: calc(100vw - 2 * var(--document-gutter)); }
+
+@media (max-width: 1360px) {
+  body.document-shared { --document-gap: 40px; }
+  .document-shared > .document-hero { margin-left: calc(var(--document-gutter) + var(--document-rail) + var(--document-gap) - 16px); }
+  .document-layout { grid-template-columns: var(--document-rail) minmax(0, var(--col)); }
+}
+@media (max-width: 900px) {
+  body.document-shared { --document-gutter: 16px; }
+  .document-shared > .document-tools { padding-block: 18px; }
+  .document-shared > .document-hero { margin-inline: auto; padding-block: 16px 32px; }
+  .document-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .document-layout { grid-template-columns: minmax(0, 1fr); padding-block: 32px 64px; }
+  .document-layout > main { grid-column: 1; }
+  .document-layout > .nw-toc.rail { display: none; }
+  .document-layout > main table :is(th, td) { padding-inline: 10px; }
+}
+
+body:is(.document-shared, :has(doc-plan)) .plan-subtitle { display: block; background: none; padding: 0; border-radius: 0; margin: 0 0 16px; font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+body:is(.document-shared, :has(doc-plan)) .dek { font-size: 17px; line-height: 1.6; color: var(--ink-2); }
+body:is(.document-shared, :has(doc-plan)) doc-changes { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); }
+body:is(.document-shared, :has(doc-plan)) > header > doc-note { border-radius: 0; background: transparent; border: 0; border-left: 2px solid var(--accent); padding: 2px 0 2px 14px; color: var(--ink-2); }
+body:is(.document-shared, :has(doc-plan)) > header > doc-note::before { content: none; }
+body:is(.document-shared, :has(doc-plan)) details > summary { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); }
+body:is(.document-shared, :has(doc-plan)) details > summary::before { content: "+"; transform: none; }
+body:is(.document-shared, :has(doc-plan)) details[open] > summary::before { content: "−"; transform: none; }
+body:is(.document-shared, :has(doc-plan)) th { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); font-weight: 400; }
 
 /* the claim tree */
 body:has(doc-plan) doc-claim[data-l="1"] > .pl-row { padding: 16px 0; }
@@ -724,36 +816,50 @@ body:has(doc-plan) doc-ask label.own-answer > span { font: 12px/1.5 var(--mono);
 body:has(doc-plan) doc-ask [data-own-answer], body:has(doc-plan) doc-ask textarea { border-radius: 0; background: var(--paper); }
 
 /* the Tree rail, with reading progress */
-body:has(doc-plan) .nw-toc { font: 13px/1.5 var(--mono); }
-body:has(doc-plan) .nw-toc .ttl { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); padding: 0 0 8px; }
-body:has(doc-plan) .nw-toc a { padding: 3px 0; border-radius: 0; background: none; color: var(--ink-2); font-size: 13px; font-weight: 400; }
-body:has(doc-plan) .nw-toc a::before { content: "└ "; color: var(--ink-3); }
-body:has(doc-plan) .nw-toc a:hover, body:has(doc-plan) .nw-toc a.on { background: none; color: var(--ink); font-weight: 400; }
-body:has(doc-plan) .nw-toc a.ask { padding-left: 14px; font-size: 12px; color: var(--accent); }
-body:has(doc-plan) .nw-toc a.ask::before { content: "◇ "; color: inherit; } body:has(doc-plan) .nw-toc a.ask.changed::before { content: "◆ "; }
-.nw-meter { margin-top: 20px; font: 12px/1.5 var(--mono); color: var(--ink-2); }
+.document-shared .nw-toc { font: 13px/1.5 var(--mono); }
+.document-shared .nw-toc .ttl { font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3); padding: 0 0 8px; }
+.document-shared .nw-toc a { padding: 2px 0; border-radius: 0; background: none; color: var(--ink-2); font-size: 13px; font-weight: 400; }
+.document-shared .nw-toc a::before { content: "└ "; color: var(--ink-3); }
+.document-shared .nw-toc a:hover, .document-shared .nw-toc a.on { background: none; color: var(--ink); font-weight: 400; }
+.document-shared .nw-toc a.ask { padding-left: 14px; font-size: 12px; color: var(--accent); }
+.document-shared .nw-toc a.ask::before { content: "◇ "; color: inherit; }
+.document-shared .nw-toc a.ask.changed::before { content: "◆ "; }
+.document-shared .nw-sheet .nw-toc a { padding-block: 8px; }
+.nw-meter { margin-top: 24px; font: 12px/1.5 var(--mono); color: var(--ink-2); }
 .nw-progress { display: flex; align-items: center; gap: 10px; }
-.nw-progress .bar { position: relative; width: 150px; height: 12px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 16%, transparent) 0 1px, transparent 1px 3px); }
+.nw-progress .bar { position: relative; width: 184px; min-width: 0; height: 12px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 16%, transparent) 0 1px, transparent 1px 3px); }
 .nw-progress .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 3px); }
-.nw-read { margin-top: 10px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.nw-read { margin-top: 12px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .03em; }
 
 /* the response dock */
-body:has(doc-plan) .nw-bar { left: 0; right: 0; bottom: 0; border-radius: 0; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 96%, transparent); padding: 10px 24px; justify-content: flex-end; gap: 10px; }
-body:has(doc-plan) .nw-bar .nw-respond { border-radius: 0; font: 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 10px 14px; }
-body:has(doc-plan) .nw-bar .nw-respond .n { border-radius: 0; font: 11px/1 var(--mono); }
-body:has(doc-plan) .nw-bar .nw-next { border-radius: 0; background: transparent; border: 1px solid var(--line); color: var(--ink-2); font: 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 9px 12px; }
-body:has(doc-plan) .nw-toc-btn { border-radius: 0; }
-@media (max-width: 640px) {
-  body:has(doc-plan) > header h1 { font-size: 27px; }
-  body:has(doc-plan) .nw-bar { padding: 10px 16px; }
+.document-shared > .nw-bar { inset: auto 0 0; border-radius: 0; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 96%, transparent); padding: 0; justify-content: center; }
+.nw-dock-inner { width: min(var(--col), 100% - 32px); display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; }
+.nw-dock-status { min-width: 0; overflow-wrap: anywhere; font: 12px/1.4 var(--mono); color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
+.nw-dock-actions { display: flex; flex-wrap: wrap; flex: none; margin-left: auto; align-items: center; justify-content: flex-end; gap: 6px; }
+.document-shared .nw-bar :is(.nw-respond, .nw-next, .nw-toc-btn) { border-radius: 0; font: 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .03em; padding: 7px 12px; }
+.document-shared .nw-bar .nw-respond .n { border-radius: 0; font: 11px/1 var(--mono); }
+.document-shared .nw-bar :is(.nw-next, .nw-toc-btn) { background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
+.document-shared .nw-bar .nw-toc-btn { width: auto; height: auto; min-width: 34px; }
+.document-shared .nw-bar :is(.nw-next, .nw-toc-btn):hover { color: var(--ink); border-color: var(--ink-3); }
+@media (width > 900px) {
+  .document-shared .nw-bar .nw-toc-btn, .document-shared > .nw-bar[data-readonly] { display: none; }
+}
+@media (max-width: 420px) {
+  .nw-dock-inner { flex-wrap: wrap; }
+  .nw-dock-actions { max-width: 100%; }
 }
 @media print {
-  :root:has(doc-plan), :root[data-theme]:has(doc-plan) {
+  :root:has(doc-plan, .document-shared), :root[data-theme]:has(doc-plan, .document-shared) {
     --paper:#fff; --card:#fff; --sunk:#f4f2ec; --ink:#141413; --ink-2:#3d3d3a; --ink-3:#73726c;
     --line:#e3e0d6; --line-2:#ece9e0; --accent:#c15f3c; --accent-soft:#f7e6dd;
     --amber:#c15f3c; --amber-soft:#f7e6dd; --green:#4f7a56; --green-soft:#e9f1e9;
     --red:#b54a3a; --red-soft:#f8e4df; --blue:#3f6591; --blue-soft:#e8eef5; --purple:#6f5596; --purple-soft:#efeaf6;
   }
+  body.document-shared { padding: 0; }
+  .document-shared > .document-tools { display: none; }
+  .document-shared > .document-hero { margin: 0 auto; padding: 0 0 18px; }
+  .document-glyph { print-color-adjust: exact; }
+  .document-layout { display: block; padding: 18px 0 0; margin: 0 auto; max-width: var(--col); }
 }
 
 </style>
@@ -1412,15 +1518,33 @@ function buildResponse() {
 }
 
 /* ───────────────────────── chrome: bar, sheet, toc ───────────────────────── */
-let bar, sheetBg;
-function closeSheet() { sheetBg?.remove(); sheetBg = null; }
+let bar, sheetBg, sheetReturnFocus;
+function closeSheet({ restoreFocus = true } = {}) {
+  if (!sheetBg) return;
+  sheetBg.remove();
+  sheetBg = null;
+  if (restoreFocus && sheetReturnFocus?.isConnected) sheetReturnFocus.focus({ preventScroll: true });
+  sheetReturnFocus = null;
+}
 function openSheet(title, bodyNodes, footerNodes, opt = {}) {
   closeSheet();
+  const shared = document.body.classList.contains('document-shared');
+  if (shared) sheetReturnFocus = document.activeElement;
   sheetBg = h('div', { class: 'nw-sheet-bg', onclick: (e) => { if (e.target === sheetBg) closeSheet(); } },
     h('div', { class: 'nw-sheet' + (opt.cls ? ' ' + opt.cls : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('header', null, h('div', { class: 'nw-sheet-hd' }, h('h3', null, title), opt.sub ? h('p', { class: 'nw-sheet-sub' }, opt.sub) : null), h('button', { class: 'nw-sheet-x', title: 'Close', 'aria-label': 'Close', onclick: closeSheet }, '×')),
       h('div', { class: 'body' }, bodyNodes), footerNodes ? h('footer', null, footerNodes) : null));
   document.body.append(sheetBg);
+  if (shared) {
+    $('.nw-sheet-x', sheetBg).focus({ preventScroll: true });
+    sheetBg.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const stops = $$('button, a[href], input, select, textarea, [tabindex]', sheetBg)
+        .filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+      const end = e.shiftKey ? stops[0] : stops.at(-1);
+      if (e.target === end) { e.preventDefault(); (e.shiftKey ? stops.at(-1) : stops[0]).focus(); }
+    });
+  }
 }
 function openResponse() {
   const r = buildResponse();
@@ -1446,6 +1570,11 @@ function refreshChrome() {
   const ans = readAnswers(); const asks = $$('doc-ask'); const nTodo = asks.filter((a) => askTodo(a, ans)).length;
   btn.append(r.nAsks || n ? 'Respond' : 'Comment', n ? h('span', { class: 'n' }, String(n)) : (asks.length && !nTodo ? h('span', { class: 'n ok' }, '✓') : ''));
   const nx = bar.querySelector('.nw-next'); nx.hidden = !nTodo; nx.textContent = `${nTodo} to answer ↓`;
+  const status = $('.nw-dock-status', bar);
+  if (status) {
+    const text = asks.length ? `${asks.length - nTodo} / ${asks.length} reviewed` : n ? `${n} feedback item${n === 1 ? '' : 's'}` : 'No feedback yet';
+    if (status.textContent !== text) status.textContent = text;
+  }
   asks.forEach((ask, i) => { const ch = askChanged(ask, ans), todo = askTodo(ask, ans); const kd = ask.getAttribute('kind') || 'decision'; ask.dataset.n = `${kd[0].toUpperCase() + kd.slice(1)} ${i + 1} of ${asks.length}`; ask.classList.toggle('changed', ch); ask.classList.toggle('todo', todo); $$(`.nw-toc a[href="#${CSS.escape(ask.id)}"]`).forEach((a) => { a.classList.toggle('changed', ch); a.classList.toggle('todo', todo); }); });
 }
 function onFormChange() { const ans = readAnswers(); applyIfs(ans); $$('doc-ask input[data-play]:checked').forEach((inp) => { if (ownAnswer(inp.closest('doc-ask'), ans)) return; const grp = inp.name || inp.dataset.play; if (lastPlay[grp] === inp.dataset.play) return; lastPlay[grp] = inp.dataset.play; const [mname, tname] = inp.dataset.play.split(/[.:\/]/); const mc = machines[mname] || Object.values(machines)[0]; if (mc) mc.play(tname || mname); }); $$('doc-ask input[type=range]').forEach((r) => { const o = r.parentElement.querySelector('output'); if (o) o.value = r.value; }); save(); }
@@ -1464,16 +1593,17 @@ function deciderWords() {
   $$('doc-ask').forEach((a) => { const c = a.cloneNode(true); c.querySelectorAll('textarea, input, .own-answer').forEach((x) => x.remove()); parts.push(c.textContent); });
   return parts.join(' ').split(/\s+/).filter(Boolean).length;
 }
-function readingMeter() {
-  const words = deciderWords(); const fill = h('i'); const pct = h('span', { class: 'pct' }, '00%');
+function readingMeter(main) {
+  const wordCount = $('doc-plan') ? deciderWords() : main.innerText.trim().split(/\s+/).filter(Boolean).length;
+  const fill = h('i'); const pct = h('span', { class: 'pct' }, '00%');
   const meter = h('div', { class: 'nw-meter' }, h('div', { class: 'nw-progress' }, h('div', { class: 'bar' }, fill), pct),
-    h('div', { class: 'nw-read', title: `${words} words to read before deciding` }, `${Math.max(1, Math.round(words / 230))} min read`));
-  const main = $('main') || document.body;
+    h('div', { class: 'nw-read', title: `${wordCount} words in the main reading path` }, `${Math.max(1, Math.round(wordCount / 230))} min read`));
   const update = () => { const r = main.getBoundingClientRect(); const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))); fill.style.width = p * 100 + '%'; pct.textContent = String(Math.round(p * 100)).padStart(2, '0') + '%'; };
   addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
+  if ('ResizeObserver' in window) new ResizeObserver(update).observe(main);
   return meter;
 }
-function buildToc() {
+function buildToc(layout) {
   const items = []; let sec = 0;
   $$('h2, h3, doc-ask, doc-plan > doc-claim').forEach((el) => {
     if (el.closest('.nw-sheet, doc-mock, template, [data-toc="off"]')) return;
@@ -1482,15 +1612,28 @@ function buildToc() {
     else if (el.tagName === 'H3') { if (!el.id) el.id = 's' + sec + '-' + (items.length + 1); items.push({ el, cls: 'h3', text: el.textContent.trim() }); }
     else { if (!el.id) el.id = 'ask-' + (items.length + 1); const q = el.querySelector(':scope > p, :scope > h3, :scope > h4')?.textContent.trim() || el.id; items.push({ el, cls: 'ask', text: words(q, 7) }); }
   });
-  if (items.filter((i) => i.cls !== 'h3').length < 3) return null;
+  if (layout ? !items.length : items.filter((i) => i.cls !== 'h3').length < 3) return null;
   const plan = $('doc-plan');
-  const mk = () => h('nav', { class: 'nw-toc' }, h('div', { class: 'ttl' }, plan ? 'Tree' : 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => closeSheet() }, it.text)));
-  const rail = mk(); rail.classList.add('rail'); document.body.append(rail); document.body.classList.add('has-toc');
-  if (plan) rail.append(readingMeter());
+  const make = () => h('nav', { class: 'nw-toc', 'aria-label': 'Document contents' }, h('div', { class: 'ttl' }, plan ? 'Tree' : 'Contents'), items.map((it) => h('a', { href: '#' + it.el.id, class: it.cls, onclick: () => closeSheet({ restoreFocus: false }) }, it.text)));
+  const rail = make();
+  rail.classList.add('rail');
+  if (layout) layout.prepend(rail); else document.body.append(rail);
+  document.body.classList.add('has-toc');
   const links = new Map($$('a', rail).map((a) => [a.getAttribute('href').slice(1), a]));
-  const io = new IntersectionObserver((ents) => { ents.forEach((en) => { if (en.isIntersecting) { $$('a.on', rail).forEach((a) => a.classList.remove('on')); links.get(en.target.id)?.classList.add('on'); } }); }, { rootMargin: '0px 0px -70% 0px' });
-  items.forEach((it) => io.observe(it.el));
-  return mk;
+  const setCurrent = (link) => {
+    $$('a.on', rail).forEach((a) => { a.classList.remove('on'); a.removeAttribute('aria-current'); });
+    link?.classList.add('on');
+    link?.setAttribute('aria-current', 'location');
+  };
+  setCurrent(links.values().next().value);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      const visible = entries.findLast((entry) => entry.isIntersecting);
+      if (visible) setCurrent(links.get(visible.target.id));
+    }, { rootMargin: '0px 0px -70% 0px' });
+    items.forEach((it) => io.observe(it.el));
+  }
+  return { make, rail };
 }
 
 /* ───────────────────────── elements ───────────────────────── */
@@ -2117,6 +2260,31 @@ define('doc-cases', (el) => { const cap = el.getAttribute('caption'); if (cap &&
 function upgradeWithin(root) { $$('doc-code, doc-flow, doc-seq, doc-schema, doc-tree, doc-calls, doc-mock, doc-shot, doc-quote', root).forEach((el) => { const d = defs.find(([t]) => t === el.tagName.toLowerCase()); if (d && !el._nw) { el._nw = true; d[1](el); } }); }
 
 /* ───────────────────────── shared document theme ───────────────────────── */
+function mountDocumentShell() {
+  const hero = $('body > header');
+  const main = $('body > main');
+  if (!hero || !main || (!hero.hasAttribute('data-document-kind') && !$('doc-plan', main))) return null;
+  document.body.classList.add('document-shared');
+
+  const tools = $('body > .document-tools') || h('div', { class: 'document-tools' });
+  const label = $('.document-kind', tools) || h('span', { class: 'document-kind' });
+  label.textContent = hero.dataset.documentKind?.trim() || ($('doc-plan[size], doc-ask', main) ? 'Implementation plan' : 'Document');
+  tools.prepend(label);
+  document.body.prepend(tools);
+
+  hero.classList.add('document-hero');
+  const glyph = svg('svg', { class: 'document-glyph', viewBox: '0 0 16 16', width: 56, height: 56, 'aria-hidden': 'true', focusable: 'false', 'shape-rendering': 'crispEdges' },
+    svg('rect', { width: 16, height: 16, fill: 'var(--accent)' }),
+    svg('path', { d: 'M4 3H10V4H11V5H12V13H4ZM5 4V12H11V6H9V4ZM6 7H10V8H6ZM6 9H10V10H6Z', fill: 'var(--paper)', 'fill-rule': 'evenodd' }));
+  const title = $('h1', hero);
+  if (title) title.before(glyph); else hero.prepend(glyph);
+  hero.after(h('hr', { class: 'document-rule' }));
+
+  const layout = h('div', { class: 'document-layout' });
+  main.before(layout);
+  layout.append(main);
+  return layout;
+}
 function initTheme() {
   const explicit = document.documentElement.dataset.theme;
   let theme = explicit === 'light' || explicit === 'dark' ? explicit : 'dark';
@@ -2127,11 +2295,14 @@ function initTheme() {
   document.documentElement.dataset.theme = theme;
 }
 function setupThemeToggle() {
-  let button = document.querySelector('.document-tools .theme-toggle, #theme-toggle');
+  let button = $('.document-tools .theme-toggle, #theme-toggle');
+  let tools = $('body > .document-tools');
   if (!button) {
-    let tools = document.querySelector('.document-tools');
+    tools ||= $('.document-tools');
     if (!tools) { tools = h('div', { class: 'document-tools' }); document.body.prepend(tools); }
     button = h('button', { type: 'button', id: 'theme-toggle', class: 'theme-toggle' });
+    tools.append(button);
+  } else if (document.body.classList.contains('document-shared') && tools && !tools.contains(button)) {
     tools.append(button);
   }
   const label = () => {
@@ -2153,16 +2324,33 @@ function setupThemeToggle() {
 }
 initTheme();
 
+function mountResponseDock(toc, feedbackOff, shared) {
+  const contents = toc ? h('button', { type: 'button', class: 'nw-toc-btn', title: 'Contents', 'aria-label': 'Open document contents', onclick: () => openSheet('Contents', toc.make()) }, '☰') : null;
+  if (feedbackOff && !contents) return;
+  const controls = [contents,
+    !feedbackOff && h('button', { type: 'button', class: 'nw-next', hidden: '', title: 'Go to the next decision', onclick: nextAsk }),
+    !feedbackOff && h('button', { type: 'button', class: 'nw-respond', onclick: openResponse }, 'Respond')];
+  const dock = h('div', { class: 'nw-bar', 'data-readonly': feedbackOff },
+    shared ? h('div', { class: 'nw-dock-inner' },
+      h('span', { class: 'nw-dock-status', role: 'status', hidden: feedbackOff }),
+      h('div', { class: 'nw-dock-actions' }, controls)) : controls);
+  if (!shared && feedbackOff) contents.style.display = 'block';
+  bar = feedbackOff ? null : dock;
+  document.body.append(dock);
+}
+
 /* ───────────────────────── boot ───────────────────────── */
 function boot() {
+  const layout = mountDocumentShell();
   setupThemeToggle();
   if (!$('meta[name=viewport]')) document.head.append(h('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }));
   $$('body table').forEach((t) => { if (!t.closest('.table-wrap, doc-code, .sc-ent, doc-mock, template, .nw-sheet, doc-ask')) { const w = h('div', { class: 'table-wrap' }); t.replaceWith(w); w.append(t); } });
   prepPlans();
-  const tocMk = buildToc();
+  const toc = buildToc(layout);
   $$('doc-ask').forEach((a, i) => { if (!a.id) a.id = 'ask-n' + (i + 1); });
   $$('a[href^="#"]').forEach((a) => { if (a.closest('.nw-toc') || a.textContent.trim()) return; const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) { a.textContent = a.getAttribute('href'); return; } const sec = t.matches('h2[data-sec]') ? t : sectionOf(t); const own = t.matches('h2') ? '' : (t.getAttribute('label') || t.getAttribute('caption') || t.querySelector?.(':scope > p')?.textContent || t.textContent || '').trim(); a.textContent = (sec ? `§${sec.dataset.sec}${t === sec ? ' ' + sec.dataset.title : ''}` : '') + (t !== sec && own ? (sec ? ' › ' : '') + words(own, 6) : ''); });
   upgradeAll();
+  if (toc && (layout || $('doc-plan'))) toc.rail.append(readingMeter($('main') || document.body));
   // snapshot defaults BEFORE restoring saved answers
   Object.values(machines).forEach((mc) => mc.reset(true));   // after every block exists, so bindings resolve
   $$('doc-ask input[data-play]:checked').forEach((inp) => { lastPlay[inp.name || inp.dataset.play] = inp.dataset.play; });   // a pre-checked option must not autoplay on load
@@ -2178,11 +2366,7 @@ function boot() {
     commentable(el, key, label);
   });
   const feedbackOff = document.body.dataset.feedback === 'off' || $('meta[name="htmlplan"][content~="readonly"]');
-  if (!feedbackOff) {
-    bar = h('div', { class: 'nw-bar' }, tocMk ? h('button', { class: 'nw-toc-btn', title: 'Contents', onclick: () => openSheet('Contents', tocMk()) }) : null, h('button', { class: 'nw-next', hidden: '', title: 'Go to the next decision', onclick: nextAsk }), h('button', { class: 'nw-respond', onclick: openResponse }, 'Respond'));
-    if (tocMk) bar.firstChild.textContent = '☰';
-    document.body.append(bar);
-  } else if (tocMk) { bar = null; document.body.append(h('div', { class: 'nw-bar' }, h('button', { class: 'nw-toc-btn', style: 'display:block', onclick: () => openSheet('Contents', tocMk()) }, '☰'))); }
+  mountResponseDock(toc, !!feedbackOff, !!layout);
   if (!feedbackOff && 'IntersectionObserver' in window) {   // a decision counts as opened once most of it has been on screen for a moment, or the reader touches it
     const io = new IntersectionObserver((ents) => ents.forEach((en) => { const a = en.target; clearTimeout(a._seenT); if (en.isIntersecting) a._seenT = setTimeout(() => markSeen(a), 900); }), { threshold: 0.4 });
     $$('doc-ask').forEach((a) => { io.observe(a); a.addEventListener('pointerdown', () => markSeen(a)); });
@@ -2195,7 +2379,17 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 })();
 
 </script></head>
-<body><header><h1>AVA-170 test results</h1><p class="meta">v1 · 14 cases · example fixture · branch E2E pending</p></header><main>
+<body>
+<header data-document-kind="Test matrix &amp; results">
+  <h1>AVA-170 test results</h1>
+  <p class="dek">14 cases · 10 pass · 1 fail · 3 not run. Branch E2E is pending.</p>
+  <dl class="document-meta">
+    <div><dt>Mode</dt><dd>Execution results</dd></div>
+    <div><dt>Revision</dt><dd>v1</dd></div>
+    <div><dt>Evidence</dt><dd>Fictional example fixture</dd></div>
+  </dl>
+</header>
+<main>
 <doc-plan open="0"><doc-claim id="summary"><p>14 cases · <span class="pill green">10 PASS</span> <span class="pill red">1 FAIL</span> <span class="pill">3 NOT RUN</span></p><doc-note>Fictional example fixture · v1 results. These copied observations illustrate report structure; no execution was performed to create this example. Replace them with verified evidence for a real report. Comments and copied responses are feedback, not permission to execute tests or build.</doc-note><p class="body-text">A risk-first plan for the AVA-170 report-UI fixes: regression coverage on the exact reported symptoms, unit tests pinning the applyEnabled boundary conditions, and integration/e2e checks confirming the fixes hold end-to-end. Critical paths guarded first, edge cases close behind.</p><p class="body-text">Unit tier (7 cases, U1–U7) pins the applyEnabled boundary conditions and the two supporting-copy fixes so a future refactor can't silently reintroduce the stuck-Apply bug — though U2 is currently failing, so the half-formed-custom-range boundary isn't pinned down yet (see below).</p><p class="body-text">Three flows are worth a human pass before merge: default-preset Apply in the Run Now modal, the Interactions search placeholder copy, and the Between field's custom DatePicker/TimePicker click affordance.</p><p class="body-text">Three coverage gaps remain open — the three e2e specs still unrun, no direct unit coverage of <code>applyEnabled</code>, and an orphaned equality helper left in place.</p><doc-note><strong>Stuck Apply on re-selected preset</strong> Run Now / Quick Download modals defaulting to last30days kept Apply disabled even when re-selecting the already-applied preset.</doc-note><doc-note><strong>Interactions search copy mismatch</strong> Placeholder/aria-label read phone-only despite the field actually matching by phone number or Call ID.</doc-note><doc-note><strong>Between field click affordance</strong> Native datetime inputs were replaced by the app's custom DatePicker with an embedded TimePicker; clicking anywhere in the field now opens it (value format unchanged).</doc-note></doc-claim>
 
 

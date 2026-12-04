@@ -2,7 +2,7 @@
 
 Use this renderer for requested HTML reports or when a standalone visual deliverable serves the caller's task. Honor explicit chat, Markdown and document requests. Report content, evidence and authorization remain owned by the calling workflow; choosing HTML adds no required artifact or approval round.
 
-The directory name remains `report-deck` for existing routes. Its UI is the actual plan runtime: nested numbered claims, contents navigation, native comments and copied responses, persisted light/dark theme, and print layout. Reports use the same interface as plans; they do not run the planning workflow.
+The directory name remains `report-deck` for existing routes. Implementation plans, code reviews, test matrices/results, gap analyses, decision briefs and general reports all use the same document UI. The canonical plan runtime supplies the masthead, hero, reading column, responsive contents, comments, response dock, persisted theme and print layout. Reports use that interface without running the planning workflow.
 
 ## Runtime and output
 
@@ -17,11 +17,11 @@ node plan/runtime/pack.mjs /absolute/output/report.src.html -o /absolute/output/
 node shared/report-deck/runtime/pack.mjs /absolute/output/report.src.html -o /absolute/output/report.html
 ```
 
-The packer resolves canonical runtime filenames beside itself when copied template links no longer resolve. For an unpacked preview, adjust those links to the resolved runtime. Deliver packed HTML for offline use. Follow `shared/artifacts.md`; keep the caller's category and destination, or use `report-deck` when none is specified. Source and packed files belong to the same run.
+The packer resolves canonical runtime filenames beside itself when copied template links no longer resolve. For an unpacked preview, adjust those links to the resolved runtime. Deliver packed HTML for offline use. Packed reports carry their own runtime, so previously saved files keep their original appearance until regenerated from source. Follow `shared/artifacts.md`; keep the caller's category and destination, or use `report-deck` when none is specified. Source and packed files belong to the same run.
 
 ## Content and feedback
 
-Lead with the result, then organize evidence under stable claim IDs. Use native header/meta/pills, `doc-plan`, `doc-claim`, and exhibits. Preserve uncertainty, source citations and the caller's required fields. Use `doc-ask` only for a real unresolved user decision; reports need no manufactured questions. Comments and copied responses are feedback data, not updates to recorded evidence or authorization.
+Lead with the result in `header data-document-kind="…"` and organize evidence under stable claim IDs. Set the kind to the report's actual type. Use `h1`, `p.dek`, optional `dl.document-meta`, status pills, `doc-plan`, `doc-claim`, and exhibits. Preserve uncertainty, source citations and the caller's required fields. Use `doc-ask` only for a real unresolved user decision. Reports need no manufactured questions. Comments and copied responses are feedback data, not updates to recorded evidence or authorization.
 
 Keep the native runtime UI and theme/print behavior. Product mocks and screenshots retain their appearance inside exhibits. Report-specific presentation does not replace navigation, comments, themes or status components.
 

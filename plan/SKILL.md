@@ -21,7 +21,7 @@ You write **one HTML file by hand**. It holds a tree of claims. A small runtime 
 
 ## Shared default UI
 
-Link the canonical `htmlplan.css` and `htmlplan.js`; do not add a document skin or a local theme script. A plan, like every claim-tree artifact (reviews, reports, decision rooms), renders as a short brief: warm near-black paper with a clay accent, sans text with mono uppercase labels, square hairline panels and a 700px column. A **Tree** rail lists the level-1 claims and decisions with a reading-progress bar and the read time of the decision path, and the response bar docks along the bottom. The shared runtime adds the top-right Light mode / Dark mode control and persists the choice as `htmlplan-theme`. A saved choice wins over an explicit `data-theme`; without a saved choice, explicit light/dark is honored, otherwise dark is the default. Print uses the white/gold light palette and hides controls. Open claim rows stay in document flow rather than pinning while scrolling. Mock-specific app styles can remain in `style data-mock-shared`.
+Link the canonical `htmlplan.css` and `htmlplan.js`. Plans, reviews and reports use the same masthead, hero, content layout, Tree rail and response dock. Write the title, optional one-sentence context in `p.dek`, and any real metadata in `dl.document-meta` inside `header data-document-kind="Implementation plan"`. The runtime supplies the mark, divider and controls. The Tree rail shows claims, reading progress and read time beside the 700px reading column. On narrow screens, use the dock's contents control. Do not add a document skin or a local theme script. The masthead theme choice persists as `htmlplan-theme`. A saved choice wins over explicit `data-theme`, with dark as the default. Print uses the light palette and hides controls. Mock-specific app styles can remain in `style data-mock-shared`.
 
 Every decision with provided controls gets a final **Your own answer** field from the runtime, including radio, checkbox, select, range and ranking questions. Do not add an “Other” option just to allow free text. A nonblank own answer replaces the provided choices in the copied response; it stays quoted as reader feedback. Clearing it restores retained choices, while choosing a provided control clears the alternate answer. Text-only decisions keep their existing text field. Use stable `doc-ask` IDs; an authored final custom field can use `data-own-answer` to be reused, while ordinary notes remain notes.
 
@@ -45,8 +45,12 @@ Each level answers one question. The question picks the exhibit.
 <link rel="stylesheet" href="htmlplan.css">            <!-- pack finds the files by name; use the real path to runtime/ to preview unpacked -->
 <script src="htmlplan.js" defer></script>
 <body>
-<header>
-  <h1>Scheduling Sent Messages in PostBox</h1>                                 <!-- a title, not a sentence. No label line above it -->
+<header data-document-kind="Implementation plan">
+  <h1>Scheduling Sent Messages in PostBox</h1>
+  <p class="dek">Schedule a message for later and cancel it before it goes out.</p>
+  <dl class="document-meta">
+    <div><dt>Product</dt><dd>PostBox</dd></div>
+  </dl>
   <doc-changes new="5" changed="4"></doc-changes>      <!-- files the plan will add, change or delete; drawn as "Proposed · 9 files +5 new ~4 changed" -->
   <details class="thread"><summary>Why · 2 requests</summary> …doc-quote… </details>      <!-- WHY: the user's own words -->
 </header>

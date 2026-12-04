@@ -3,7 +3,17 @@
 <title>Bounded export decision</title>
 <link rel="stylesheet" href="../../../plan/runtime/htmlplan.css">
 <script src="../../../plan/runtime/htmlplan.js" defer></script></head>
-<body><header><h1>Bounded export decision</h1><p class="meta">Example decision brief · simulated perspectives · evidence limits stated</p></header><main>
+<body>
+<header data-document-kind="Decision brief">
+  <h1>Bounded export decision</h1>
+  <p class="dek">Start with a capped CSV export of the filtered results and keep the existing access checks.</p>
+  <dl class="document-meta">
+    <div><dt>Scope</dt><dd>Fictional example</dd></div>
+    <div><dt>Perspectives</dt><dd>Simulated</dd></div>
+    <div><dt>Evidence</dt><dd>No direct project evidence</dd></div>
+  </dl>
+</header>
+<main>
 <doc-plan open="0"><doc-claim id="recommendation"><p>Release a bounded CSV export first <span class="pill accent">recommendation</span></p><doc-note>Fictional decision brief. Ship exports limited to the currently filtered result set, with a row cap and existing access checks. This is a recommendation within the example, not execution authorization.</doc-note><doc-claim id="rationale"><p>A bounded export serves the request while limiting support and infrastructure costs</p><doc-note>Users can take the visible result set into their reporting workflow. A queued bulk export would add storage and retry behavior before demand is established.</doc-note></doc-claim></doc-claim>
 <doc-claim id="risks"><p>Large exports and permission drift remain the main risks</p><doc-note>Apply the same authorization and filters as the visible list. A synchronous export can exceed request limits; measure the cap against realistic rows before choosing its value.</doc-note></doc-claim>
 <doc-claim id="conditions"><p>Set the cap and confirm authorization before implementation</p><doc-note>The appropriate cap and current filter/authorization reuse are unresolved assumptions in this fictional scenario. Resolve these within the authorized work; report feedback does not create a new build gate.</doc-note></doc-claim>

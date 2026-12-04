@@ -132,7 +132,7 @@ An inline comment for a blocker:
 
 Resolve the unique default review directory through package-root `shared/artifacts.md`; place `review.html` there. A caller supplies its exact destination. Preserve existing artifacts unless deliberately re-rendering the identified review.
 
-Use the actual bundled HTML plan renderer, not a review-specific imitation. Copy `assets/example-review.src.html`, replace only its recorded review content, and pack it with the shared runtime. `assets/example-review.html` is the portable packed example, generated from that source. HTML keeps the same numbered claim tree, parent rows, contents rail, comment controls and floating comment/response UI as HTML plan. Do not add custom CSS, layout overrides, separate statistics, filter rows, severity sections, flat field lists, or a second findings summary.
+Use the actual bundled HTML plan renderer, not a review-specific imitation. Copy `assets/example-review.src.html`, replace only its recorded review content, and pack it with the shared runtime. `assets/example-review.html` is the portable packed example, generated from that source. HTML keeps the same masthead, hero, numbered claim tree, contents rail, comment controls and response dock as HTML plans. Do not add custom CSS, layout overrides, separate statistics, filter rows, severity sections, flat field lists, or a second findings summary.
 
 Resolve the shared runtime from the package root:
 
@@ -158,7 +158,7 @@ For a real report, pack the edited review source at its caller-resolved output l
 
 ## HTML review tree
 
-The first heading names the review. Immediately below it, render the complete recorded subject-aware verdict line and CI qualifications, then repository, PR or local scope, round, head/base and date metadata. Use the shared header typography and metadata classes. Do not replace the verdict with a planning goal.
+Use `header data-document-kind="Code review"`. The first heading names the review. Immediately below it, render the complete recorded subject-aware verdict line and CI qualifications in `p.dek`, then known repository, PR or local scope, round, head/base and date fields in `dl.document-meta`. Do not replace the verdict with a planning goal.
 
 Inside `doc-plan open="0"`, author findings are top-level `doc-claim` elements organized by affected behavior, never by files or implementation steps. A finding's first child is a `p` with stable `R<n>` ID text, its exact symptom title, severity, status, and applicable confidence/origin exceptions. Give the claim `id="R<n>"` so links and comments retain the finding identity. Use only shared runtime `span.pill` classes: `red` for blocker, `amber` for should-fix, neutral for nit, `green` for fixed. Exact shared UI takes precedence over the older review-specific fill/outline treatment. Keep `SUSPECTED` and `pre-existing` visible while the claim is closed; verified/introduced are implicit defaults.
 
@@ -195,7 +195,7 @@ Opening a top-level claim uses the shared runtime's behavior: it opens descendan
 
 Colocate the recorded Fix in a `doc-note` under the finding. Include optional Impact when recorded, optional conventions Rule when recorded, and `status_reason` when needed to explain a recorded status outcome. Preserve suspected evidence and what would settle it. Keep one recorded exhibit per claim and at most three levels. Do not change findings or the schema to satisfy the visual tree.
 
-End with auxiliary `doc-claim` blocks labelled “For the team” (`aux="team"`, omitted when empty) and “Method and coverage” (`aux="method"`). The runtime accepts arbitrary auxiliary labels and uses an asterisk instead of numbered behavior claims. Use the existing team title/fix and method coverage content, with stable IDs. For zero author findings, place “No author findings in this review” before the tree; omit an empty `doc-plan` if there are no auxiliary claims either.
+End with auxiliary `doc-claim` blocks labelled “For the team” (`aux="team"`, omitted when empty) and “Method and coverage” (`aux="method"`). The runtime accepts arbitrary auxiliary labels and uses an asterisk instead of numbered behavior claims. Use the existing team title/fix and method coverage content, with stable IDs. For zero author findings, place “No author findings in this review” in `main` before the tree. If there are no auxiliary claims either, omit the empty `doc-plan` and keep the status in `main` under the same shared header.
 
 Re-review keeps stable IDs and renders only the recorded delta. Label fixed / still open / new inline on finding rows, rather than creating a second status hierarchy. An open finding is new when `round_found` equals this round; status remains the recorded `open`. Keep `no-longer-applies` distinct with its recorded reason. Omit dropped findings. Counts always describe the complete recorded open author set.
 
@@ -203,7 +203,7 @@ The shared packer also checks planning conventions. Reviews can legitimately emi
 
 ## HTML comments and fidelity
 
-Keep the actual comment buttons and floating comment/response UI. Comments and copied responses are feedback data, not approval, merge readiness, or triage changes. Re-verify user feedback before changing the recorded findings. Do not add `doc-ask` planning questions, schema editing, or runnable mock controls. The runtime's compact sans dark/gold default UI, built-in persisted Light mode / Dark mode control, and light print behavior are inherited unchanged. Open parent rows stay in document flow. Review does not add bespoke filters, theme scripts, or print state hooks.
+Keep the shared comment buttons and response dock. Comments and copied responses are feedback data, not approval, merge readiness, or triage changes. Re-verify user feedback before changing the recorded findings. Do not add `doc-ask` planning questions, schema editing, or runnable mock controls. The shared runtime owns the persisted theme control and light print behavior. Open parent rows stay in document flow. Review does not add bespoke filters, theme scripts, or print state hooks.
 
 Escape recorded prose and attributes. Evidence inside inert `script type="text/plain"` is raw source text, not HTML entities or executable JavaScript. If recorded evidence contains a closing script tag, use the runtime-supported `textarea class="src"` wrapper with HTML-escaped text instead; this preserves the evidence without ending the inert source wrapper or altering its characters. Validate navigation URLs. Preserve the approved IDs, content, severity, status, confidence and origin. Compare the source and packed report content and verify inline CSS/JS match the resolved shared runtime before sharing. Regenerate the packed example after source or shared runtime changes; never hand-edit the packed runtime.
 

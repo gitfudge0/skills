@@ -1,6 +1,6 @@
 # Review with the shared HTML plan UI
 
-The review renderer uses the actual HTML plan runtime. This is exact UI reuse: numbered nested claim rows, parent rows, contents rail, comment buttons, and the floating comment/response UI. Review adapts the recorded content only. Do not create a second skin, duplicate tokens, override shared CSS, replace the tree with disclosures, or remove the runtime's comment UI.
+The review renderer uses the same document UI as plans and other reports, including the masthead, hero, contents rail, nested numbered claims, comment buttons and response dock. Review adapts the recorded content only. Do not create a second skin, duplicate tokens, override shared CSS, replace the tree with disclosures, or remove the runtime's comment UI.
 
 ## Authoritative assets
 
@@ -27,13 +27,13 @@ Copy and edit source at the caller-resolved artifact destination. Pack that repo
 
 ## Content organization
 
-Header: review title in `h1`, complete verdict immediately below, then metadata with the shared `meta` class. The verdict and its counts come from recorded open author findings, independently of annotations. Preserve subject-aware readiness and CI qualifications.
+Use `header data-document-kind="Code review"` with the review title in `h1`, the complete verdict in `p.dek`, and recorded metadata in `dl.document-meta`. The verdict and its counts come from recorded open author findings, independently of annotations. Preserve subject-aware readiness and CI qualifications.
 
 Use one `doc-plan open="0"`. Each top-level `doc-claim` is an author finding, organized by affected behavior. Its first `p` shows stable R ID, exact symptom title, severity/status text, and recorded `SUSPECTED` / `pre-existing` exceptions. Set `id="R<n>"` on the claim; runtime-generated tree numbers supplement rather than replace these IDs. Use canonical `pill` classes (`red`, `amber`, neutral, `green`) without review-specific fill/outline overrides.
 
 Colocate recorded Fix and optional Impact/Rule/status reason in a `doc-note`. A level-2 child states the recorded Cause and displays the exact `evidence` in one `doc-code lang="text"` exhibit, using the shared inert `script type="text/plain"` source wrapper. A level-3 child shows Where last, with the main location in `at` and all recorded locations in a plain-text exhibit. Recorded text is sufficient; do not manufacture code excerpts or trace steps. Use a code excerpt only when already present in approved evidence. No `src`, `ref`, source-reading call trees, or fresh repository reads during rendering.
 
-The shared runtime opens descendants when a claim is opened. Its keyboard behavior, parent rows, TOC and comment response interaction remain unchanged. Do not add review-specific expanders, filters, stats, severity sections, flat field lists, or theme/print scripts. The canonical default is compact sans with near-black/gold colors, a built-in persisted Light mode / Dark mode control, and a white/gold print palette. Open parent rows stay in document flow.
+The shared runtime opens descendants when a claim is opened. It owns keyboard interaction, parent rows, contents, the persisted theme toggle, light print presentation and the response dock. Do not add review-specific expanders, filters, stats, severity sections, flat field lists, or theme/print scripts. Open parent rows stay in document flow.
 
 On re-review, keep each ID and render only the recorded delta. Put fixed / still open / new labels inline on the finding row. New is a round label derived from `round_found`; it does not replace status `open`. Keep no-longer-applies and its reason distinct; omit dropped findings. Do not regroup the behavior tree into separate status sections.
 
@@ -41,7 +41,7 @@ Final auxiliary claims use `aux="team"` with “For the team” and `aux="method
 
 ## Annotations and evidence
 
-Keep the shared comment buttons and floating comment/response UI. Explain in Method that copied responses are feedback data. They do not mutate `findings.json`, approve a review or change triage. Re-verify feedback before changing recorded findings. Do not add `doc-ask` build decisions, editable schemas or mock controls.
+Keep the shared comment buttons and response dock. Explain in Method that copied responses are feedback data. They do not mutate `findings.json`, approve a review or change triage. Re-verify feedback before changing recorded findings. Do not add `doc-ask` build decisions, editable schemas or mock controls.
 
 `findings.json` remains the sole findings source; `method.md` supplies coverage. Preserve evidence verbatim as inert source text. Escape prose and attributes; do not HTML-encode raw text inside `script type="text/plain"`. For evidence containing a closing script tag, use the runtime-supported `textarea class="src"` wrapper with HTML-escaped content so the characters remain intact. Keep uncertainty and what would settle it. No schema changes or new claims in the render pass. Example names and evidence are fictional and must be labelled as such.
 

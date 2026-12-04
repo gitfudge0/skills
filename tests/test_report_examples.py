@@ -7,21 +7,41 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+RUNTIME = ROOT / 'plan/runtime'
+EXAMPLES = {
+    'Implementation plan': ('plan/examples/sample-plan.html',
+                            'plan/examples/sample-plan.packed.html'),
+    'Code review': ('fudge-review/assets/example-review.src.html',
+                    'fudge-review/assets/example-review.html'),
+    'Test matrix &amp; results': ('modules/test-plan/assets/example.src.html',
+                                 'modules/test-plan/assets/example.html'),
+    'Decision brief': ('modules/decision-room/assets/example.src.html',
+                       'modules/decision-room/assets/example.html'),
+    'Report': ('shared/report-deck/assets/example-report.src.html',
+               'shared/report-deck/assets/example-report.html'),
+}
 
 
 class ReportExamplesTests(unittest.TestCase):
     def test_examples_pack_canonical_runtime_without_external_assets(self):
-        for module in ('test-plan', 'decision-room'):
-            with self.subTest(module=module), tempfile.TemporaryDirectory() as temp:
-                source = ROOT / 'modules' / module / 'assets/example.src.html'
+        for kind, (source_path, checked_in) in EXAMPLES.items():
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temp:
+                source = ROOT / source_path
                 text = source.read_text()
                 self.assertIn('<doc-plan', text)
-                self.assertNotIn('<doc-ask', text)
+                self.assertRegex(text, rf'<header\b[^>]*data-document-kind="{re.escape(kind)}"')
+                self.assertIn('class="document-meta"', text)
+                if kind != 'Implementation plan':
+                    self.assertNotIn('<doc-ask', text)
+                self.assertNotRegex(text, r'<style\b(?![^>]*\bdata-mock-shared\b)')
                 output = Path(temp) / 'report.html'
-                subprocess.run(['node', str(ROOT / 'plan/runtime/pack.mjs'), str(source), '-o', str(output)], check=True, capture_output=True)
+                subprocess.run(['node', str(RUNTIME / 'pack.mjs'), str(source), '-o', str(output)],
+                               check=True, capture_output=True)
+                self.assertEqual(output.read_bytes(), (ROOT / checked_in).read_bytes(),
+                                 f'Regenerate {checked_in} with the shared packer')
                 packed = output.read_text()
-                self.assertIn((ROOT / 'plan/runtime/htmlplan.css').read_text().strip(), packed)
-                self.assertIn((ROOT / 'plan/runtime/htmlplan.js').read_text().strip(), packed)
+                self.assertIn((RUNTIME / 'htmlplan.css').read_text().strip(), packed)
+                self.assertIn((RUNTIME / 'htmlplan.js').read_text().strip(), packed)
                 self.assertNotRegex(packed, r'<(?:link|script)\b[^>]*(?:href|src)=')
                 content = text[text.index('<doc-plan'):text.index('</doc-plan>') + len('</doc-plan>')]
                 self.assertIn(content, packed)

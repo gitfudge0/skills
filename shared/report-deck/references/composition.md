@@ -6,7 +6,9 @@
 
 Use `html lang`, UTF-8, viewport, a short document title, canonical `htmlplan.css` and deferred `htmlplan.js`. The source example links checkout assets at `../../../plan/runtime/`; installed runtime resolution is in the parent guide.
 
-Place the title and result in `header`, followed by `p.meta` source/date/coverage information. Put one `doc-plan open="0"` in `main`. Each `doc-claim id="stable-id"` starts with a short claim in `p`. Nest supporting claims beneath it, preserving stable IDs across refreshes. Use auxiliary claims (`aux="method"`, for example) for methodology that is separate from conclusions.
+Use a direct `header data-document-kind="Report"` and a sibling `main`. Use the appropriate kind when this is a more specific report. Inside the header, put the title in `h1`, the result or scope in `p.dek`, and known sources, dates or coverage in an optional `dl.document-meta`. Group each field as `<div><dt>Label</dt><dd>Value</dd></div>`. The runtime draws the masthead, decorative mark and divider. Do not supply a second set of chrome.
+
+Put one `doc-plan open="0"` in `main`. Each `doc-claim id="stable-id"` starts with a short claim in `p`. Nest supporting claims beneath it, preserving stable IDs across refreshes. Use auxiliary claims (`aux="method"`, for example) for methodology that is separate from conclusions.
 
 ## Evidence and decisions
 
@@ -26,4 +28,4 @@ Regenerate the example from the source checkout:
 node plan/runtime/pack.mjs shared/report-deck/assets/example-report.src.html -o shared/report-deck/assets/example-report.html
 ```
 
-Keep the shared runtime's spacing, fonts, parent rows, contents rail, theme control, comments and response sheet. Additional styling belongs only inside a product mock exhibit. Verify the source and packed report preserve IDs, citations, statuses and evidence; packer warnings are suggestions unless they expose a real rendering or content error.
+Keep the shared runtime's masthead, hero, spacing, fonts, parent rows, responsive contents, theme control, comment surfaces and response dock. Additional styling belongs only inside an exhibit that needs its own layout. Verify the source and packed report preserve IDs, citations, statuses and evidence. Packer warnings are suggestions unless they expose a real rendering or content error.

@@ -4,7 +4,7 @@ Every block's **source text goes in `<script type="text/plain">…</script>` as 
 
 One convention runs through the line-based blocks: start a line with **`+`** for added or proposed, **`-`** for removed, **`~`** for changed.
 
-The canonical runtime supplies the document UI and a top-right theme toggle. Every claim tree (plans, reviews, reports, decision rooms, gap and test reports) renders as a short brief: warm near-black paper with a clay accent, sans text with mono labels, square hairline panels, a 700px column, a Tree rail with reading progress and the decision path's read time, and a response dock along the bottom. Pages without a `doc-plan` keep the compact default. Print uses the light palette. No local skin or toggle script is needed. Dark is the default; explicit `data-theme="light"` / `"dark"` is honored unless the reader has a saved `htmlplan-theme` choice. Print forces the light palette and hides controls. Mock-specific app styling stays scoped to the mock.
+The canonical runtime supplies the same masthead, hero, full-width divider, reading column, responsive contents and response dock to every claim tree. A direct `header data-document-kind="…"` with a sibling `main` also selects that shell for a document without a tree. The kind labels the masthead. The hero holds the `h1`, an optional `p.dek`, and an optional `dl.document-meta` with one `<div><dt>Label</dt><dd>Value</dd></div>` per known field. Omit unknown metadata. The shared 700px reading column works with a desktop rail and a narrow-screen contents control. Dark is the default. Explicit `data-theme="light"` or `"dark"` is honored unless the reader has a saved `htmlplan-theme` choice. Print forces the light palette and hides controls. Do not add a document skin, chrome markup or theme script. Mock-specific app styling stays scoped to the mock.
 
 Everything the reader can see is a comment target: claims, code lines, call rows, arrows, `data-ref` elements in mockups, quotes, notes, list items. You write nothing for that.
 
@@ -28,7 +28,7 @@ The reader gets: numbered claims; a tap on a claim opens it and every claim unde
 <doc-changes new="5" changed="4" deleted="1"></doc-changes>
 ```
 
-Put it in the `<header>`, after the `h1`. It shows “Proposed · 10 files · +5 new · ~4 changed · −1 deleted”, like a diff stat. Count files only. Leave out an attribute that is zero. Do not write the number of decisions here; the page counts them.
+Put it in the `<header>`, after the title and any context or metadata. It shows “Proposed · 10 files · +5 new · ~4 changed · −1 deleted”, like a diff stat. Count files only. Leave out an attribute that is zero. Do not write the number of decisions here. The page counts them.
 
 ## `doc-mock` — real HTML in a frame, scaled to fit
 

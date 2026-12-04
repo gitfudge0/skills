@@ -122,7 +122,7 @@ Use `json.dumps`, never string concatenation. Escape each literal `<` in the ser
 
 The packed report is fully self-contained: no network requests, no web fonts, works offline, prints sensibly. Keep it that way. A report needing a CDN is a report that stops working when it is emailed to the one person who most needed to read it.
 
-The payload renderer runs before the deferred runtime initializes the native `doc-plan`/`doc-claim` tree. Keep plan typography, pills, comments, copied responses, theme and print controls; comments are feedback and never mutate `register.yaml`. Only diagram layout uses scoped CSS.
+The payload renderer fills `header data-document-kind="Gap analysis"`, the known run fields in `dl.document-meta`, and the `doc-plan`/`doc-claim` tree before the deferred runtime initializes. Use the shared masthead, hero, pills, contents, comments, response dock, theme and print behavior. Comments are feedback and never mutate `register.yaml`. Only diagram layout uses scoped CSS.
 
 The flow diagrams are generated as SVG by the template at render time from the sentence data — you supply structure, never coordinates. Layout is deterministic, so two runs of the same flow produce the same picture and a visual diff means something changed.
 

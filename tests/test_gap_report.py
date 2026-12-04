@@ -8,6 +8,43 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / 'modules/gap-analysis/assets/report-template.html'
+RUNTIME = ROOT / 'plan/runtime'
+
+EXAMPLE_PAYLOAD = {
+    'meta': {'project': 'Library import fixture', 'mode': 'run',
+             'run_id': 'sample-import', 'date': '16 October 2026'},
+    'corpus': {'doc_count': 2},
+    'flows': [{
+        'flow_id': 'FLOW-1', 'name': 'Import a reading list',
+        'actors': [{'name': 'Librarian', 'kind': 'person'},
+                   {'name': 'Catalog', 'kind': 'system'}],
+        'events': [{'seq': 1, 'subject': 'Librarian', 'verb': 'submits',
+                    'work_object': 'reading list', 'work_object_kind': 'document',
+                    'object': 'Catalog', 'provenance': 'implied', 'gaps': ['GAP-1']}],
+    }],
+    'register': [{'id': 'GAP-1', 'claim': 'Duplicate handling is unspecified',
+                  'seam': 'import → catalog', 'discovery_cost': 'late', 'status': 'open'}],
+    'questions': [{'id': 'Q-1', 'answerer': 'Catalog team',
+                   'question': 'How does the import handle duplicate books?',
+                   'links': ['GAP-1'], 'status': 'open'}],
+}
+
+
+def pack_gap_example(output, payload=EXAMPLE_PAYLOAD, *, artifact=False):
+    """Render test data through the production template and portable packer."""
+    output = pathlib.Path(output).resolve()
+    source = TEMPLATE.read_text().replace(
+        '__GAP_ANALYSIS_DATA__', json.dumps(payload).replace('<', r'\u003c')
+    ).replace('../../../plan/runtime/', str(RUNTIME) + '/')
+    with tempfile.TemporaryDirectory() as directory:
+        fixture = pathlib.Path(directory) / 'gap.src.html'
+        fixture.write_text(source)
+        command = ['node', str(RUNTIME / 'pack.mjs'), str(fixture), '-o', str(output)]
+        if artifact:
+            command.append('--artifact')
+        result = subprocess.run(command, text=True, capture_output=True)
+        if result.returncode:
+            raise RuntimeError(result.stdout + result.stderr)
 
 
 class ReportRows(HTMLParser):
@@ -61,23 +98,18 @@ class GapReportTests(unittest.TestCase):
         source = TEMPLATE.read_text()
         self.assertIn('<doc-plan id="app"', source)
         self.assertIn('doc-claim id=', source)
+        self.assertIn('data-document-kind="Gap analysis"', source)
+        self.assertIn('class="document-meta"', source)
         self.assertNotIn('<nav>', source)
         self.assertIn('htmlplan.js" defer', source)
         self.assertLess(source.index('htmlplan.js" defer'), source.index('const DATA'))
         payload = {'meta': {'project': '</script><img src=x>'}}
-        source = source.replace('__GAP_ANALYSIS_DATA__',
-                                json.dumps(payload).replace('<', r'\u003c'))
-        source = source.replace('../../../plan/runtime/', str(ROOT / 'plan/runtime') + '/')
         with tempfile.TemporaryDirectory() as directory:
-            src = pathlib.Path(directory) / 'gap.src.html'
             packed = pathlib.Path(directory) / 'gap.html'
-            src.write_text(source)
-            result = subprocess.run(['node', str(ROOT / 'plan/runtime/pack.mjs'), str(src),
-                                     '-o', str(packed), '--artifact'],
-                                    text=True, capture_output=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            pack_gap_example(packed, payload, artifact=True)
             html = packed.read_text()
-            self.assertIn('data-htmlplan', html)
+            self.assertIn((RUNTIME / 'htmlplan.css').read_text().strip(), html)
+            self.assertIn((RUNTIME / 'htmlplan.js').read_text().strip(), html)
             self.assertNotRegex(html, r'<script[^>]+src=')
             self.assertNotRegex(html, r'<link[^>]+href=')
             self.assertIn(r'\u003c/script>', html)
