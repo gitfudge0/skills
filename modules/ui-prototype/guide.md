@@ -16,6 +16,7 @@ Follow package-root `shared/artifacts.md` for path resolution, caller overrides,
 
 ## Build a runnable task
 
+- Follow package-root `shared/artifact-design.md`. Keep the prototype's runnable task in its product UI. The open document shell is for a separately requested report, not the task surface.
 - Implement the transitions the question depends on. A path shown as clickable must respond to the action, including relevant branch choices, Back, save/resume, retry, cancellation, and feedback where they affect the task. Avoid decorative controls that imply unsupported behavior; label any intentional dead end.
 - When animating a transition, use the motion guidance in `references/modules/design-for-recognition/guide.md`. Map the trigger to meaningful feedback and a stable resulting state. Keep the next action available and retain the same information and controls with reduced motion.
 - Model persistence and reset deliberately. Specify what survives navigation, reload, and a new session; give the reviewer a clear way to reset the scenario and repeat the task. If persistence is simulated, say where the simulated state lives and how it differs from the intended product behavior.

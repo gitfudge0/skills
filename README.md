@@ -23,6 +23,12 @@ Invoke `fudge:retro` explicitly to review a current or specified session. It ran
 
 Three thin shipping entry points select explicit delivery contracts and load `modules/shipping/guide.md`. The common module is a router with a task-to-guide map: focused engineering and verification modules, native PR delivery guidance, and conditional comprehensive/recovery references. Shared execution remains the single delegation and integration policy. Local shipping captures and integrates into the original branch without pushing. Both PR flows create fresh task branches using repository branch and commit conventions, fetch and integrate base changes immediately before PR creation, and include the `/merge-risk` assessment in the PR description. Both PR flows target the branch checked out at task start. Automatic delivery keeps that captured base, rechecks freshness before squash merging, and respects required approvals and branch protections; queued auto-merge remains pending. Explicit narrower and analysis endpoints remain available. Ship routes focused requests directly to their specialist without asking users to choose. Features and refactoring remain in ship. Specialists retain their analysis, artifact or selected production endpoint and never re-enter the ship router. A narrow request loads only its selected guidance. Asking for button labels does not start a mock workflow; asking what's missing before building can stop at requirements analysis. Rendering a report deck is optional. Mindmap has been removed.
 
+## Artifact design
+
+All fourteen skills follow the same [artifact design policy](shared/artifact-design.md) for HTML output. Plans, reviews, test matrices and results, gap analyses, decision briefs, and general reports use the open section layout, with evidence and any builder detail visible in the document. Each workflow keeps its own content and output defaults. Static mocks, runnable prototypes, and design-system specimens retain the product's visual design and scale.
+
+The shared runtime is included in every package. Regenerate an older exported HTML document from its source to pick up the approved design. Existing exports are not rewritten.
+
 ## Install
 
 Requires Python 3.9+ and Bash. Clone this repository, then run:

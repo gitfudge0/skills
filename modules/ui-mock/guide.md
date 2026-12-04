@@ -12,6 +12,7 @@ Make a reviewable visual answer to the user's design question. The output is one
 
 ## Output and review
 
+- Follow package-root `shared/artifact-design.md`. Keep the standalone mock in the product's visual language, not the open document shell.
 - Write one HTML file with inline CSS and only the small amount of inline JavaScript needed to inspect the static design, such as pan, zoom, or a theme toggle. Include assets inline or use CSS; the mock must render without network access or a build step. It does not implement product behavior. For behavior that must be tried, use the ui-prototype module.
 - Use the user's exact output path when provided. A caller such as `fudge:design` or `fudge:ship` may supply one; create its parent directory if needed. Otherwise select a unique unused filename under the default in Output location below. An existing artifact may be edited only when that edit is requested; never overwrite another mock merely because its default filename matches. Keep artifact-only callers' writes inside that file and its required parent directory.
 - Size frames to the real target viewport or component where scale affects the decision. Use a simple document for one or a few frames. Use a pan and zoom board when many or large frames need spatial comparison. Labels, connectors, callouts, and sections should clarify an actual relationship; omit chrome that adds no information. `references/canvas-scaffold.html` is an optional starting point for a board, not a required structure.

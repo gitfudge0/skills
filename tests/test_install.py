@@ -50,6 +50,30 @@ class InstallerTests(unittest.TestCase):
         self.run_install('remove', '-a', 'codex', '--all', '-y')
         self.run_install('-a', 'codex', '--root', 'setup-project', '-y')
         self.assertEqual([p.name for p in self.skills.iterdir()], ['fudge-setup-project'])
+
+    def test_shared_artifact_design_is_reachable_from_every_copied_skill(self):
+        manifest = json.loads((self.repo / 'scripts/skill-manifest.json').read_text())
+        packages = {spec.get('package', 'fudge-' + root) for root, spec in manifest['roots'].items()}
+        design = 'shared/artifact-design.md'
+        report = 'shared/report-deck/guide.md'
+        example = 'shared/report-deck/assets/example-report.src.html'
+        shared = {address: (self.repo / address).read_bytes() for address in (design, report, example)}
+        for asset in ('htmlplan.css', 'htmlplan.js', 'pack.mjs'):
+            shared['shared/report-deck/runtime/' + asset] = (self.repo / 'plan/runtime' / asset).read_bytes()
+
+        self.run_install('-a', 'codex', '--all', '--copy', '-y')
+        self.assertEqual({p.name for p in self.skills.iterdir()}, packages)
+        shutil.rmtree(self.repo)
+        for name in sorted(packages):
+            with self.subTest(skill=name):
+                package = self.skills / name
+                self.assertFalse(package.is_symlink())
+                self.assertIn(design, (package / 'SKILL.md').read_text())
+                self.assertIn(report, (package / design).read_text())
+                self.assertIn('assets/example-report.src.html', (package / report).read_text())
+                for address, expected in shared.items():
+                    self.assertTrue((package / address).read_bytes() == expected, address)
+
     def test_merge_risk_standalone_install_update_remove(self):
         for copy in (False, True):
             with self.subTest(copy=copy):

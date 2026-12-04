@@ -43,4 +43,6 @@ Separate merge risk from approval, CI state and blocking defect findings. Preser
 
 Lead with `Merge risk: <low|medium|high|unknown>` and the decisive reason. Identify the assessed snapshot and CI state (passed, failed, pending, absent or not read). Give one concise line per dimension, expanding only material risks and unknowns into bullets. End with specific evidence or precautions that would reduce risk, when needed. Do not claim checks ran unless observed, or claim approval or merge readiness from this assessment.
 
+For an explicitly requested standalone HTML assessment, use package-root `shared/artifact-design.md` and retain the same verdict and evidence. A PR description or comment keeps its required format. Rendering the assessment does not authorize publishing it.
+
 Inspired by [Warp's merge-risk skill](https://github.com/warpdotdev/common-skills/blob/main/.agents/skills/merge-risk/SKILL.md), which credits [Matt Pocock's PR skill](https://github.com/mattpocock/skills/blob/main/skills/engineering/pr/SKILL.md). This adaptation uses explicit unknowns and risk overrides instead of numerical scoring.

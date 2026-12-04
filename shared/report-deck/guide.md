@@ -1,6 +1,6 @@
-# Optional HTML reports with the plan runtime
+# Shared open HTML documents
 
-Use this renderer for requested HTML reports or when a standalone visual deliverable serves the caller's task. Honor explicit chat, Markdown and document requests. Report content, evidence and authorization remain owned by the calling workflow; choosing HTML adds no required artifact or approval round.
+Use this renderer for a standalone HTML document already selected by the calling workflow. That workflow owns content, evidence, and authorization. Use the shell without adding another artifact or approval round or replacing a product artifact's design.
 
 The directory name remains `report-deck` for existing routes. Implementation plans, code reviews, test matrices/results, gap analyses, decision briefs and general reports all use the same document UI. The canonical plan runtime supplies the masthead, hero, reading column, responsive contents, comments, response dock, persisted theme and print layout. Reports use that interface without running the planning workflow.
 
@@ -8,7 +8,7 @@ The directory name remains `report-deck` for existing routes. Implementation pla
 
 Resolve the package root through `shared/locate.md`. In source, the canonical runtime is `plan/runtime/`. Every built root contains byte-identical `htmlplan.css`, `htmlplan.js` and `pack.mjs` in package-root `shared/report-deck/runtime/`, including roots with no plan dependency. These are generated package assets; maintain only the canonical source.
 
-Read [composition and example](references/composition.md) before authoring. Copy `assets/example-report.src.html` to the caller's artifact destination, replace its fictional content, then pack with the resolved runtime:
+Read [composition and example](references/composition.md) before authoring. Use the owning workflow's source or template when it has one. For other standalone reports, copy `assets/example-report.src.html` to the caller's artifact destination and replace its fictional content. Pack with the resolved runtime:
 
 ```sh
 # Source checkout

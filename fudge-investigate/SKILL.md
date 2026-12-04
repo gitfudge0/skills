@@ -11,6 +11,8 @@ Package addresses (`shared/`, `references/modules/`, `references/roots/`) resolv
 
 Use package-root `shared/execution.md` for scope, delegation, authorization and verification; use `shared/writing.md` for prose and `shared/artifacts.md` before writing artifacts. Read only guidance selected by the current task. Bundled roots are dependencies, not instructions to run their workflows.
 
+For a requested standalone HTML explanation, use package-root `shared/artifact-design.md`. The investigation stays read-only.
+
 ## Workflow
 
 Own one named question and its evidence boundary. Inspect governing instructions, the relevant entry point, current runtime flow, owning layer, direct callers and data/external boundaries. Follow dependencies only while they can change the answer; stop when evidence answers the question or further cost exceeds its value. Simple questions need no mandatory multi-agent routine.

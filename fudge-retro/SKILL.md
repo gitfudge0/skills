@@ -11,6 +11,8 @@ Package addresses (`shared/`, `references/modules/`, `references/roots/`) resolv
 
 Use package-root `shared/execution.md` for scope, delegation, authorization and verification; use `shared/writing.md` for prose and `shared/artifacts.md` before writing artifacts. Read only guidance selected by the current task. Bundled roots are dependencies, not instructions to run their workflows.
 
+For a requested standalone HTML retrospective, use package-root `shared/artifact-design.md`.
+
 Inspired by Matt Pocock's [retro skill](https://github.com/mattpocock/skills/blob/main/skills/engineering/retro/SKILL.md), with session learning and routing for this collection.
 
 ## Bound the evidence

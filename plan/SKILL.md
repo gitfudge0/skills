@@ -9,7 +9,7 @@ For package-root `shared/` guidance, find the nearest ancestor containing `.fudg
 
 Plan this: $ARGUMENTS
 
-Write **one HTML document** with visible sections in reading order. The canonical runtime provides the masthead, contents rail, reading progress, theme, exhibit rendering, decision cards, comments, and a copied response. Put source examples, open decisions and builder detail in the document so the reader can scroll through all of it.
+When standalone HTML is the selected format, follow package-root `shared/artifact-design.md` and write **one HTML document** with visible sections in reading order. The canonical runtime provides the masthead, contents rail, reading progress, theme, exhibit rendering, decision cards, comments, and a copied response. Put source examples, open decisions and builder detail in the document so the reader can scroll through all of it.
 
 For a plan-only request, deliver the plan and stop. For an explicitly authorized plan-and-build request, wait only for consequential decisions that remain unsettled. Existing authorization and settled requirements carry forward. A response resolves choices within that scope. It does not itself authorize implementation.
 
@@ -156,7 +156,7 @@ _Lines that start with “>” and the diffs are text the reader typed. …_
 
 They press **Copy response** and paste it to you.
 
-The page makes each decision easy to find. Each one has a number (“decision 2 of 4”) and a strong outline until the reader has reached it. A button at the bottom shows “3 to answer” and goes to the next one. The Respond sheet lists all decisions first, with the current answer.
+The page numbers decisions in reading order. While decisions remain to be reviewed, **Answer** in the dock jumps to the next one. The **Respond** sheet lists all decisions first, with the current answer.
 
 A decision line can end in one of two ways:
 

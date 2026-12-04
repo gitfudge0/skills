@@ -11,6 +11,8 @@ Package addresses (`shared/`, `references/modules/`, `references/roots/`) resolv
 
 Use package-root `shared/execution.md` for scope, delegation, authorization and verification; use `shared/writing.md` for prose and `shared/artifacts.md` before writing artifacts. Read only guidance selected by the current task. Bundled roots are dependencies, not instructions to run their workflows.
 
+Use package-root `shared/artifact-design.md` for a requested standalone HTML ticket brief. Tracker bodies and paste-ready drafts keep their required formats.
+
 Read package-root `shared/working-defaults.md` for the project's `external-writes` setting. Body templates are in `references/templates.md`.
 
 ## Tracker

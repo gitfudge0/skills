@@ -2,6 +2,8 @@
 
 Locate the package root via the ancestor `.fudge-package.json`; in the source checkout use the ancestor containing `scripts/skill-manifest.json`. The helper is `<package-root>/shared/artifact_path.py` in both layouts. Product code, tests, authoritative project documents, and project skills stay in their existing project locations. This policy concerns review artifacts and run metadata.
 
+For HTML output already in scope, use package-root [artifact design](shared/artifact-design.md) to choose the document layout or preserve the product design. Path handling does not change the selected format.
+
 Caller-supplied destinations take precedence exactly. Resolve relative paths from the caller's working directory. Never silently redirect an explicit destination or overwrite an existing file. If it exists, resume/update it only when that is explicitly intended; otherwise choose a new destination with the caller. For an explicit file path, reserve its parent as appropriate and create the file exclusively; the helper reserves directories, not files.
 
 Default artifacts belong under `.fudge/<encoded-branch>/<skill>/<run-name>[-N]/` at the current worktree root. Outside Git, use `.fudge/<skill>/<run-name>[-N]/` beneath the caller's directory. Detached HEAD uses its full commit identity. A PR review uses the PR head branch as `--branch`. Encoding preserves branch identity: `feature/a` and `feature-a` cannot collide. Never guess the Git root or assume `.git` is a directory; worktrees use their own discovered paths.

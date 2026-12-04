@@ -18,6 +18,8 @@ Use the project's established artifact names and locations when present for prod
 
 ## Output location
 
+For HTML outputs, follow package-root `shared/artifact-design.md`. Specimens keep their project-owned visual design. Use the open document shell for a selected standalone report about them, not in place of the specimens or the project's established format.
+
 Follow package-root `shared/artifacts.md` for path resolution, caller overrides, collision handling, and repository exclusions. The default artifact category is `design-system`. Product files retain their established project locations; a chat-only answer creates no artifact.
 
 ## Rules that apply at every size

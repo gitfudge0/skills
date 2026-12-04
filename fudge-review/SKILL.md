@@ -5,13 +5,13 @@ description: "Review a PR, committed range, or local changes for correctness, se
 
 # Review
 
-fudge:review reviews a change, verifies every finding itself, keeps one structured result, and renders it for the chosen medium. Persist `findings.json`, `method.md` and a bounded snapshot for CI, re-review, requested durable output or a caller requirement; a one-off chat review keeps the same structure in memory and writes no artifacts. The reader sees the verdict first and opens detail only when they want it.
+fudge:review reviews a change, verifies every finding itself, keeps one structured result, and renders it for the chosen medium. Persist `findings.json`, `method.md` and a bounded snapshot for CI, re-review, requested durable output or a caller requirement; a one-off chat review keeps the same structure in memory and writes no artifacts. Lead with the verdict. Standalone HTML keeps findings and evidence visible in reading order.
 
 ## Locate guidance
 
 Package addresses (`shared/`, `references/modules/`, `references/roots/`) resolve from the nearest ancestor with `.fudge-package.json`, or `scripts/skill-manifest.json` in source. Read `shared/locate.md` when resolving a source address or nested guide; this guide’s own references remain relative.
 
-Use package-root `shared/execution.md` for implementation/delegation policy, `shared/writing.md` for prose, and `shared/artifacts.md` before writing review artifacts. Existing user decisions and authorization carry across handoffs. For a requested durable HTML report, read package-root `shared/report-deck/guide.md` for the shared plan runtime UI; concise chat is the default.
+Use package-root `shared/execution.md` for implementation/delegation policy, `shared/writing.md` for prose, and `shared/artifacts.md` before writing review artifacts. Existing user decisions and authorization carry across handoffs. For standalone HTML, follow package-root `shared/artifact-design.md` and the review-specific HTML instructions in `references/rendering.md`. Concise chat is the default.
 
 ## Modes
 
