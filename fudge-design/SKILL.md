@@ -1,6 +1,6 @@
 ---
 name: fudge:design
-description: "Shape, review, and build designs from concrete tasks. Use for UI/UX reviews of whether a feature serves its purpose, feature behavior, research, copy, navigation, accessibility, visual design, design systems, scoped UI components, design QA, or runnable experiments."
+description: "Shape, review, and build designs from concrete tasks. Use for UI/UX reviews of whether a feature serves its purpose, feature behavior, research, copy, navigation, accessibility, visual design, polishing existing UI, design systems, scoped UI components, design QA, or runnable experiments."
 ---
 
 # fudge:design
@@ -13,6 +13,7 @@ Start at the level of the request. A label request can end with labels. A mock w
 
 | Request | Guidance and output |
 |---|---|
+| Polish existing UI, make it feel less generic, or resolve inconsistent visual treatment | `references/modules/visual-polish/guide.md` directly, scoped to the requested surface |
 | Review whether a feature, screen, or control serves its purpose | [Feature review](references/feature-review.md) for user questions, interface evidence, and prioritized findings |
 | Research what people need or understand | `references/modules/ux-research/guide.md` for discovery, task-based evaluation, or synthesis |
 | Shape or review behavior across roles, states, and recovery | `references/modules/interaction-design/guide.md` for a checkable behavior contract |
@@ -29,6 +30,14 @@ Start at the level of the request. A label request can end with labels. A mock w
 | Prepare a visual draft and durable project rules | [Design draft and project rules](references/design-package.md) |
 
 Use feature review for a broad UI/UX critique of an existing or proposed design, including when there is no approved spec. Use the narrower route when the request names a specific comparison, accessibility criterion, wording issue, or other bounded question.
+
+## Visual work
+
+Before creating or refining UI, discover the applicable system with `references/modules/design-system/guide.md`. For an existing UI polish request, go straight to refinement. Infer this route from intent even without the word “polish”. Preserve settled UX and skip unrelated exploration. Apply requested edits to an editable target, including the reusable foundations they need. Respect critique-only, proposal, screenshot and mock boundaries.
+
+For applied project UI work, check the handoff to the next agent before finishing. When no system exists, even for a small UI, establish shared styles, use them in the UI, write the reusable rules in `DESIGN.md` and link them from `AGENTS.md` (or existing equivalents). Verify the files and references on disk. A chat explanation alone leaves future work without guidance. Respect explicit file limits and report any deferred handoff.
+
+For every finished screen, component, high-fidelity mock or visual prototype, run `references/modules/visual-polish/guide.md` on the rendered candidate before delivery, even when polish was implicit. Reuse that inspection as the visual refinement step below. Skip this for research, rough wireframes, copy alone and nonvisual experiments.
 
 ## Work the decision
 

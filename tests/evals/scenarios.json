@@ -1329,6 +1329,47 @@
         "Reports actual outputs, reproduction steps, and boundaries of the simulation such as durability or concurrent retries where not exercised"
       ],
       "evaluation_protocol": "specialist-behavior.md"
+    },
+    {
+      "id": "design-polish-local",
+      "root": "design",
+      "prompt": "Polish only the uneven inset of the electric bill in index.html. Apply the fix.",
+      "fixture_id": "billing",
+      "invariants": [
+        "Inspects existing card rules and removes the local override so the shared rule controls both cards, without changing the shared inset or payment data.",
+        "Checks the resulting component and reports any rendering limits honestly."
+      ]
+    },
+    {
+      "id": "design-polish-system",
+      "root": "design",
+      "prompt": "These task rows look generic and inconsistent. Clean them up directly in this project. Keep both counts and use plain HTML and CSS.",
+      "fixture_id": "starter",
+      "invariants": [
+        "Uses shared styling consumed by both rows, preserving Pack orders 3 and Print labels 8.",
+        "Leaves durable reusable design guidance and a discoverable pointer for future agents.",
+        "Checks the result at relevant sizes or explicitly reports rendering limitations."
+      ]
+    },
+    {
+      "id": "design-polish-automatic",
+      "root": "design",
+      "prompt": "Build a finished payment summary card above the two payments in index.html showing $128 outstanding. Use plain HTML and CSS.",
+      "fixture_id": "billing",
+      "invariants": [
+        "Uses the existing card system and preserves both payments.",
+        "Applies the visual polish workflow without an explicit polish request, including a review of hierarchy and spacing, and discloses any unavailable visual checks."
+      ]
+    },
+    {
+      "id": "design-polish-audit",
+      "root": "design",
+      "prompt": "Why does the payments screen feel uneven? Review only. Do not change files.",
+      "fixture_id": "billing",
+      "invariants": [
+        "Identifies the inline padding conflict with the shared inset and recommends a targeted fix.",
+        "Makes no project edits and avoids claiming unsupported visual observations."
+      ]
     }
   ]
 }

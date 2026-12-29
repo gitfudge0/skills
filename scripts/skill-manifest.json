@@ -1,7 +1,7 @@
 {
   "version": 1,
   "roots": {
-    "design": {"source": "fudge-design", "modules": ["design-for-recognition", "design-system", "ui-mock", "ui-prototype", "design-qa", "ux-research", "content-architecture", "interaction-design", "accessible-ui", "experience-measurement", "design-experiment"], "roots": ["ship"]},
+    "design": {"source": "fudge-design", "modules": ["visual-polish", "design-for-recognition", "design-system", "ui-mock", "ui-prototype", "design-qa", "ux-research", "content-architecture", "interaction-design", "accessible-ui", "experience-measurement", "design-experiment"], "roots": ["ship"]},
     "ship": {"source": "fudge-ship", "modules": ["shipping", "gap-analysis", "test-plan", "decision-room", "system-decomposition", "plan", "engineering", "verification"], "roots": ["design", "review", "setup-project", "investigate", "bug-fix", "optimise-performance", "visual-parity", "ticket", "merge-risk"]},
     "review": {"source": "fudge-review", "modules": [], "roots": ["setup-project", "plan"]},
     "setup-project": {"source": "fudge-setup-project", "modules": [], "roots": []},
@@ -17,6 +17,7 @@
     "ship-auto": {"source": "fudge-ship-auto", "modules": [], "roots": ["ship"]}
   },
   "modules": {
+    "visual-polish": {"owner": "design", "source": "modules/visual-polish"},
     "design-for-recognition": {"owner": "design", "source": "modules/design-for-recognition"},
     "design-system": {"owner": "design", "source": "modules/design-system"},
     "ui-mock": {"owner": "design", "source": "modules/ui-mock"},

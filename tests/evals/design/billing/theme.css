@@ -1,0 +1,3 @@
+:root { --card-inset: 16px; }
+body { font: 1rem/1.5 system-ui; color: #21222b; }
+.card { padding: var(--card-inset); margin-block: 1rem; border: 1px solid #aaa; }

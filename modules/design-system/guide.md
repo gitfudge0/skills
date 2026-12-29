@@ -4,6 +4,19 @@ Internal capability: enter through the owning public skill. For package addresse
 
 Turn source material into the design rules and specimens the requested work needs. Keep the source's identity, distinguish observed values from inferred choices, and stop at the requested scope.
 
+## Discover and maintain the system
+
+For visual design and polish, inspect project instructions, existing design docs, theme and token sources, shared components, variants and nearby screens. Trace an actual consumer to the source, including theme overrides and generated files. Prefer the owning source over generated output. Resolve conflicting conventions by product area and actual usage. Surface any consequential unresolved conflict before broad changes.
+
+For requested UI implementation or applied polish, maintain the system as part of the edit.
+
+1. Reuse a sound existing rule. Fix a component bypassing it at the consumer. If the shared rule itself is wrong, identify affected consumers and check them before and after. Keep narrower variants scoped when global changes would alter unrelated behavior.
+2. For partial or implicit systems, consolidate demonstrated patterns in place. If none exists, establish a small working foundation in the project's native styling mechanism covering the requested UI. Define reusable values and semantic roles, component defaults and composition rules. Connect them to the rendered UI immediately. Avoid speculative scales or a token for every literal.
+3. Keep reusable values in tokens, behavior and variants in shared components, and judgment such as grouping or emphasis in durable guidelines. Explain exceptional local choices at their owner. Update existing guidance in place. Without a home for reusable rules, create `DESIGN.md` and use `COMPONENTS.md` only for substantial component contracts. Reference the implementation instead of copying mutable values.
+4. Make the rules discoverable for future agents. Reuse the project's instruction mechanism, adding a short scoped pointer if missing (default to `AGENTS.md` when needed). Direct UI work to read the rules, use existing tokens and components, extend their source for reusable changes and verify affected states. Preserve unrelated instructions and avoid duplicate sections on repeated runs. Confirm a future component can follow the documented path to the working definitions.
+
+For critique or design-only outputs, keep proposed system changes in the requested deliverable. Never edit project instructions, themes or production UI for an artifact-only request.
+
 ## Choose the deliverable
 
 | Request | Appropriate output |

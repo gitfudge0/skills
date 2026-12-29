@@ -9,7 +9,7 @@ Fourteen public skills cover setup, shipping, design, review, planning, issue tr
 | `fudge:ship-auto` | Ship on a fresh branch, raise PR, automatically squash merge into the captured original branch | Shared shipping workflow; required checks and approvals; confirmed merge |
 | `/merge-risk` | Assess integration risk read-only | Evidence gaps, blast radius, rollback and production detection |
 | `fudge:review` | Review a PR or local diff | Findings, re-review, conventions checks |
-| `fudge:design` | Decide how something should work, give it form, and test it | User research, copy, navigation, interaction behavior, accessibility, measurement, visual design, design systems, mockups, component builds, design QA, and runnable UI, API, algorithm, or performance experiments |
+| `fudge:design` | Decide how something should work, give it form, and test it | User research, copy, navigation, interaction behavior, accessibility, measurement, visual design, automatic and requested UI polish, design systems, mockups, component builds, design QA, and runnable UI, API, algorithm, or performance experiments |
 | `fudge:setup-project` | Establish project rules and make a project runnable | Conventions setup, audit, amendment, startup readiness, project verification recipes, guidance diagnosis |
 | `fudge:plan` | Create interactive HTML implementation plans | Runtime, block references, and examples; also bundled into ship |
 | `fudge:investigate` | Explain behavior, cause or rationale read-only | Source, history and conditional trace forensics |
@@ -53,6 +53,8 @@ Supported terminals use a four-step keyboard installer: agents → roots → met
 Each package includes its dependency closure, internal guides, and shared policies. Symlinks point to generated `.fudge-build` packages; copies include an installer ownership marker and can be updated by rerunning the installer.
 
 ### Migration
+
+Ask `fudge:design` to “polish this dashboard” for focused refinement. Finished visual work also gets a polish pass automatically. Applied edits reuse the project's design system or establish the missing rules, connect components to them, and leave guidance for future agents. Critiques and mock-only requests leave the project untouched.
 
 `fudge:design` includes the former `fudge:ux` and `fudge:prototype` workflows. Install `--root design` for each target that used either skill. The installer replaces this checkout’s owned UX and Prototype entries for the selected targets. `--root ux`, `--root prototype`, and their `fudge-` and `--skill` forms select Design.
 
@@ -113,7 +115,8 @@ Standalone specialist behavior cases and their evidence protocol are in [tests/e
 bash scripts/build-root-skills.sh .fudge-build
 bash scripts/run-evals.sh --validate                      # generate + schema-check, no agent runs
 bash scripts/run-evals.sh --generate-only --root ticket   # write suites only
+bash scripts/run-evals.sh --root design --case 'design-polish-*' --runs 1 -- --scaffold --ablation none --allow-tools Bash Edit Write
 bash scripts/run-evals.sh --root ship --case 'correction-*' -- --allow-tools Bash Edit Write --max-cost-usd 5
 ```
 
-`scripts/run-evals.sh` converts `tests/evals/scenarios.json` into one plugin wrapper per selected root under the gitignored `.fudge-evals/<package>/`: a copy of `.fudge-build/<package>` as the plugin's only skill plus `evals/<case>/case.yaml`. The scenario `id` (or `<root>-<index>-<prompt slug>`) is the case name for `--case`; `--root` repeats. Each invariant becomes one LLM grader over the run trace, the fixture description is appended to the agent's system prompt, and cases with a `fixture_id` get a scaffold that generates the ship fixture repository (it runs only with `--scaffold`). Arguments after `--` go to `claude plugin eval`. Running cases spends model credit (default three runs per case plus a no-plugin baseline arm); `--validate` and `--generate-only` never start an agent. Cases tagged `user-correction` encode lessons from real user corrections, anonymized.
+`scripts/run-evals.sh` converts `tests/evals/scenarios.json` into one plugin wrapper per selected root under the gitignored `.fudge-evals/<package>/`: a copy of `.fudge-build/<package>` as the plugin's only skill plus `evals/<case>/case.yaml`. The scenario `id` (or `<root>-<index>-<prompt slug>`) is the case name for `--case`; `--root` repeats. Each invariant becomes one LLM grader over the run trace, the fixture description is appended to the agent's system prompt, and cases with a `fixture_id` get a scaffold that prepares the isolated ship or design fixture (it runs only with `--scaffold`). Arguments after `--` go to `claude plugin eval`. Running cases spends model credit (default three runs per case plus a no-plugin baseline arm); `--validate` and `--generate-only` never start an agent. Cases tagged `user-correction` encode lessons from real user corrections, anonymized.

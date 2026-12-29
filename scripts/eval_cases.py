@@ -10,7 +10,7 @@ Each selected public root becomes a minimal plugin wrapper:
 case.yaml is written as JSON, which is valid YAML. Each invariant becomes one
 LLM grader over the run trace. The scenario fixture is supplied to the agent as
 an appended system prompt; cases with a `fixture_id` also get a scaffold script
-that generates the isolated ship fixture repository (it runs only with
+that generates an isolated fixture repository (it runs only with
 `claude plugin eval --scaffold`).
 """
 import argparse
@@ -249,9 +249,14 @@ def main():
             directory.mkdir(parents=True)
             (directory / 'case.yaml').write_text(json.dumps(to_case_yaml(name, case, args), indent=2, ensure_ascii=False) + '\n')
             if case.get('fixture_id'):
-                shutil.copy2(FIXTURES, directory / 'ship_fixtures.py')
                 script = directory / 'scaffold.sh'
-                script.write_text(SCAFFOLD.format(fixture_id=case['fixture_id']))
+                if root == 'design':
+                    fixture = REPO / 'tests/evals/design' / case['fixture_id']
+                    shutil.copytree(fixture, directory / 'fixture')
+                    script.write_text('#!/bin/sh\nset -eu\ncp -R "$(dirname "$0")/fixture/." .\n')
+                else:
+                    shutil.copy2(FIXTURES, directory / 'ship_fixtures.py')
+                    script.write_text(SCAFFOLD.format(fixture_id=case['fixture_id']))
                 script.chmod(0o755)
         problems, _ = check_wrapper(wrapper)
         if problems:
