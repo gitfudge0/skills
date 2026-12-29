@@ -44,6 +44,7 @@ Follow package-root `shared/artifacts.md` for path resolution, caller overrides,
 
 ## Routes
 
+- [Extract taste](references/extract-taste.md) for a visual reference study, designing in a source’s style or reusing a saved taste canvas.
 - For extracting tokens and style rules from an image, brand material, brief, or existing product, read [token extraction](references/token-extraction.md).
 - For mapping chosen tokens or components into a target stack, read [framework mappings](references/framework-mappings.md). Map only when the target is known and the request needs implementation guidance.
 - For reusable component coverage, read [component inventory](references/component-inventory.md). A wireframe is useful evidence, not a universal prerequisite.

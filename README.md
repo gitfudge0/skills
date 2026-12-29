@@ -52,6 +52,10 @@ Supported terminals use a four-step keyboard installer: agents → roots → met
 
 Each package includes its dependency closure, internal guides, and shared policies. Symlinks point to generated `.fudge-build` packages; copies include an installer ownership marker and can be updated by rerunning the installer.
 
+### Extract a visual style
+
+Ask `fudge:design` to “extract the taste of this screenshot and show it on a new settings card.” The [style study](modules/design-system/references/extract-taste.md) pairs palette and type samples with a distinctive detail and an original example. Estimates are labeled. To reuse a study, point a design request at its HTML file.
+
 ### Migration
 
 Ask `fudge:design` to “polish this dashboard” for focused refinement. Finished visual work also gets a polish pass automatically. Applied edits reuse the project's design system or establish the missing rules, connect components to them, and leave guidance for future agents. Critiques and mock-only requests leave the project untouched.

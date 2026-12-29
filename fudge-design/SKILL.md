@@ -1,6 +1,6 @@
 ---
 name: fudge:design
-description: "Shape, review, and build designs from concrete tasks. Use for UI/UX reviews of whether a feature serves its purpose, feature behavior, research, copy, navigation, accessibility, visual design, polishing existing UI, design systems, scoped UI components, design QA, or runnable experiments."
+description: "Shape, review, and build designs from concrete tasks. Use for UI/UX reviews of whether a feature serves its purpose, feature behavior, research, copy, navigation, accessibility, visual design, extracting taste from visual references, designing in a reference’s style, polishing existing UI, design systems, scoped UI components, design QA, or runnable experiments."
 ---
 
 # fudge:design
@@ -24,6 +24,7 @@ Start at the level of the request. A label request can end with labels. A mock w
 | Design motion or microinteractions | `references/modules/design-for-recognition/guide.md` for motion across state changes and rendered review |
 | Show or compare screens | `references/modules/ui-mock/guide.md` in artifact-only mode for a rendered static draft |
 | Resolve an interaction, API, algorithm, or performance question empirically | `references/modules/design-experiment/guide.md` for an isolated runnable experiment and observed results |
+| Extract taste, design in a reference’s style, or reuse a saved taste study | `references/modules/design-system/guide.md` → Extract taste for a style study or direct application |
 | Establish tokens, theming, or reusable component rules | `references/modules/design-system/guide.md` for design systems |
 | Implement specific UI components | [Component build](references/component-build.md) for the requested implementation and verification |
 | Compare built UI with a chosen design | `references/modules/design-qa/guide.md` for fidelity, task completeness, and retests |

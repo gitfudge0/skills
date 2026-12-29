@@ -113,6 +113,7 @@ class InstallerTests(unittest.TestCase):
             'optimise-performance': ['references/modules/engineering/references/performance.md',
                          'references/modules/verification/guide.md'],
             'design': ['references/component-build.md',
+                       'references/modules/design-system/references/extract-taste.md',
                        'references/modules/design-system/guide.md',
                        'references/modules/design-qa/guide.md',
                        'references/modules/ui-mock/guide.md',
