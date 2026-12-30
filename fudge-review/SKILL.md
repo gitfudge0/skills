@@ -1,6 +1,6 @@
 ---
 name: fudge:review
-description: "Review a PR, committed range, or local changes for correctness, security, API contracts, project conventions, and test coverage. Use for code review, finding defects before integration, or re-reviewing fixes to prior findings. Merge-risk assessment belongs to merge-risk; requested repairs belong to fudge:bug-fix."
+description: "Review a PR, commit range, local changes, supplied files or a repository for defects, security, contracts, conventions and test coverage. Use for code audits and re-review. Merge readiness belongs to merge-risk and repairs to fudge:bug-fix."
 ---
 
 # Review
@@ -36,23 +36,24 @@ Use package-root `shared/execution.md` for implementation/delegation policy, `sh
 
 **0. Mode and scope.** Pick the mode; assess behavioral risk, affected contracts and independent review areas. Default: one pass over all topics for a cohesive change. Fan out to parallel reviewers when independent areas or specialist risks make that faster or more reliable and subagents exist. Line count alone neither mandates fanout nor makes a security or migration change low-risk.
 
-**1. Intake.** Identify a PR, committed range, or local uncommitted change. Read the repo's rule sources: AGENTS.md, CLAUDE.md and project conventions skills (active host or existing project location).
-- PR: read the referenced ticket, description, prior review threads and the author's replies (`gh api repos/<o>/<r>/pulls/<n>/comments`, `gh pr view <n> --json reviews,comments`). List every prior comment; each gets a status in step 4.
+**1. Intake.** Identify a PR, committed range, local uncommitted change or explicit file/repository audit. For audits use local mode, inspect the requested snapshot even with a clean diff, and tag existing issues as pre-existing. Read the repo's rule sources: AGENTS.md, CLAUDE.md and project conventions skills (active host or existing project location).
+- PR: read the referenced ticket, description, prior review threads and the author's replies (`gh api repos/<o>/<r>/pulls/<n>/comments`, `gh pr view <n> --repo <o>/<r> --json reviews,comments`). List every prior comment; each gets a status in step 4.
 - Local: read the request and governing sources. Don't request PR metadata or call GitHub.
 
 **2. Source access, no checkout.**
 
 | Subject | Do |
 |---|---|
-| PR | Work from the user's local clone (find it or ask for its path). `git fetch origin <head-branch>`, then read the head from git objects: `git show <sha>:<path>`, `git grep -n <pattern> <sha>`, `git diff <base>...<sha>`. |
+| PR | Resolve base and head repository identities, refs and exact SHAs from the requested forge PR. In the user's clone fetch missing objects from the verified repositories (for GitHub forks, the base repository’s `refs/pull/<n>/head` also works). Verify the fetched SHAs before reading `git diff <base-sha>...<head-sha>` and `git show <head-sha>:<path>`. If the PR moved, refresh metadata and checks. If unavailable, report the gap. Never substitute a same-named origin branch. |
+| File or repository audit | Record HEAD and scoped working state, including untracked files. Trace the requested files and their applicable rules. Report sampling limits. |
 | Local diff | Record the base (default HEAD), staged and unstaged patches, and contents/hashes of in-scope untracked files; capture a bounded snapshot only when persisting the review for later comparison. Ask for a range only when intent can't be inferred. |
 | Committed branch | Use the supplied base/range. |
 
 Never check out, switch branches, create worktrees, or modify the user's working tree. Don't omit untracked changes, blame this change for pre-existing work without evidence, or invent PR metadata for a local review. CI mode differs (`references/ci.md`).
 
 **3. CI status, read only.** Don't run builds, tests or linters.
-- PR: `gh pr checks <n>`; the result goes in the verdict line. No checks → "No CI ran".
-- Local: `none`, unless the caller supplies observed checks for this exact change. Never call GitHub.
+- PR: inspect checks for the verified head in the base repository (`gh pr checks <n> --repo <owner>/<repo>`). Use `none` only for confirmed absence. Missing access, an unverified head or an initially empty list means `unread` until resolved.
+- Local: `unread` unless the caller supplies attributable CI evidence for this snapshot. Never call GitHub.
 - Orchestrated: use the gate output ship supplies.
 
 **4. Review.** Cover every applicable topic:

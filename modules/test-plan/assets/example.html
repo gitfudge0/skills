@@ -1425,13 +1425,15 @@ function errBox(el, errors, what) { if (!errors.length) return; el.prepend(h('di
 
 /* ── state: answers, comments, drafts — persisted per document ── */
 const KEY = 'nw:' + location.pathname + ':' + document.title;
-const S = { defaults: {}, rawDefaults: {}, comments: {}, drafts: {}, strikes: {}, seen: {}, loaded: null };
+const S = { defaults: {}, rawDefaults: {}, comments: {}, drafts: {}, strikes: {}, seen: {}, picks: new Map(), loaded: null };
 try { S.loaded = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
 if (S.loaded?.comments) S.comments = S.loaded.comments;
 if (S.loaded?.drafts) S.drafts = S.loaded.drafts;
 if (S.loaded?.strikes) S.strikes = S.loaded.strikes;
 if (S.loaded?.seen) S.seen = S.loaded.seen;
-let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ answers: readAnswers(true), comments: S.comments, drafts: S.drafts, strikes: S.strikes, seen: S.seen })); } catch {} }, 250); refreshChrome(); }
+// Older snapshots include every preselection. Only restore explicit confirmations.
+if (S.loaded?.picks) S.picks = new Map(Object.entries(S.loaded.picks));
+let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ answers: readAnswers(true), comments: S.comments, drafts: S.drafts, strikes: S.strikes, seen: S.seen, picks: Object.fromEntries(S.picks) })); } catch {} }, 250); refreshChrome(); }
 
 /* ── section context for labels ── */
 function sectionOf(el) { const section = el.closest?.('main > section[data-section]'); if (section) return section; let n = el; while (n && n !== document.body) { let p = n; while (p) { if (p.matches?.('h2[data-sec]')) return p; let s = p.previousElementSibling; while (s) { if (s.matches('h2[data-sec]')) return s; const inner = s.querySelectorAll?.('h2[data-sec]'); if (inner?.length) return inner[inner.length - 1]; s = s.previousElementSibling; } p = null; } n = n.parentElement; } return null; }
@@ -1557,11 +1559,45 @@ function applyIfs(ans) {
   });
 }
 
-/* ───────────────────────── decisions: which ones the reader still has to open ───────────────────────── */
+/* ───────────────────────── decisions: which ones the reader still has to answer ───────────────────────── */
 const askQ = (ask, i) => ask.querySelector(':scope > p, :scope > h3, :scope > h4')?.textContent.trim() || ask.id || `Question ${i + 1}`;
 const askNames = (ask) => [...new Set($$('input[name], textarea[name], select[name], ol.rank[data-name]', ask).map((c) => c.name || c.dataset.name))];
-const askChanged = (ask, ans) => askNames(ask).some((nm) => !same(ans[nm], S.defaults[nm]));
-const askTodo = (ask, ans) => !S.seen[ask.id] && !askChanged(ask, ans);       // not opened and not answered
+const decisionNames = (ask) => {
+  const choices = choiceControls(ask);
+  // Notes alongside a choice do not confirm the preselected recommendation.
+  return choices.length ? [...new Set(choices.map((c) => c.name || c.dataset.name))] : askNames(ask);
+};
+const askChanged = (ask, ans) => !!ownAnswer(ask, ans) || decisionNames(ask).some((nm) => !same(ans[nm], S.defaults[nm]));
+const hasValue = (v) => v != null && (typeof v !== 'string' || !!v.trim());
+function askTodo(ask, ans) {
+  if (ownAnswer(ask, ans)) return false;
+  const names = decisionNames(ask);
+  return !names.length || names.some((nm) => !hasValue(ans[nm]) || !same(S.picks.get(nm), ans[nm]));
+}
+function setupConfirmation(ask) {
+  // A click on the already checked radio does not emit a change event.
+  const pick = (event) => {
+    const c = event.target.closest('input[name], select[name], textarea[name], ol.rank[data-name]');
+    if (!c || c.hasAttribute('data-own-answer')) return;
+    const name = c.name || c.dataset.name;
+    const value = readAnswers(true)[name];
+    if (c.matches('ol.rank') && same(value, S.defaults[name]) && !S.picks.has(name)) return;
+    S.picks.set(name, value);
+    if (event.type === 'click' || event.type === 'dragend') save();
+  };
+  ask.addEventListener('input', pick);
+  ask.addEventListener('change', pick);
+  ask.addEventListener('click', (e) => {
+    if (e.target.matches('input[type=radio]:checked, ol.rank button')) pick(e);
+  });
+  ask.addEventListener('dragend', pick);
+  const confirm = h('button', { type: 'button', class: 'nw-btn confirm-answer', hidden: true, onclick: () => {
+    const ans = readAnswers();
+    decisionNames(ask).forEach((nm) => S.picks.set(nm, ans[nm]));
+    save();
+  } }, 'Confirm answer');
+  ask.append(confirm);
+}
 function askPick(ask, ans) {                                                   // the current answer, in a few words
   const own = ownAnswer(ask, ans); if (own) return "Your own answer: " + own;
   for (const nm of askNames(ask)) { const c = ask.querySelector(`[name="${CSS.escape(nm)}"]`); const v = ans[nm]; if (!c) continue;
@@ -1588,10 +1624,11 @@ function buildResponse() {
     asks.forEach((ask, i) => {
       const q = ask.querySelector(':scope > p, :scope > h3, :scope > h4')?.textContent.trim() || ask.id || `Question ${i + 1}`;
       const names = [...new Set($$('input[name], textarea[name], select[name], ol.rank[data-name]', ask).filter((c) => !c.hasAttribute('data-own-answer') || ownAnswer(ask, ans)).map((c) => c.name || c.dataset.name))];
-      const parts = []; const changed = askChanged(ask, ans);
+      const parts = []; const todo = askTodo(ask, ans);
+      const changed = !todo && askChanged(ask, ans);
       const own = ownAnswer(ask, ans); const choices = new Set(own ? choiceControls(ask).map((c) => c.name || c.dataset.name) : []);
       names.forEach((nm) => {
-        if (choices.has(nm)) return;
+        if (choices.has(nm) || (todo && decisionNames(ask).includes(nm))) return;
         const v = ans[nm], d = S.defaults[nm]; const ch = !same(v, d);
         const c = ask.querySelector(`[name="${CSS.escape(nm)}"], ol.rank[data-name="${CSS.escape(nm)}"]`);
         let s;
@@ -1611,7 +1648,7 @@ function buildResponse() {
       });
       if (changed) nChanged++;
       const cl = ask.closest('doc-claim');
-      L.push(`${i + 1}. ${cl?.dataset.no ? `[${cl.dataset.no}] ` : ''}${q}${changed ? '' : S.seen[ask.id] ? '  _(kept as proposed)_' : '  _(not opened; default kept)_'}`);
+      L.push(`${i + 1}. ${cl?.dataset.no ? `[${cl.dataset.no}] ` : ''}${q}${todo ? (S.seen[ask.id] ? '  _(viewed, unanswered)_' : '  _(unanswered)_') : changed ? '' : '  _(confirmed as proposed)_'}`);
       parts.forEach((p) => L.push('   → ' + p));
     });
     L.push('');
@@ -1663,15 +1700,15 @@ function openResponse() {
   const pre = h('pre', null, r.md);
   const ans = readAnswers(); const asks = $$('doc-ask'); const nTodo = asks.filter((a) => askTodo(a, ans)).length;
   const list = asks.length ? h('div', { class: 'nw-asks' }, h('div', { class: 'ttl' }, 'Decisions', h('b', { class: nTodo ? 'todo' : '' }, nTodo ? `${nTodo} to answer` : 'all answered')),
-    asks.map((a, i) => { const st = askChanged(a, ans) ? 'changed' : S.seen[a.id] ? 'kept' : 'todo'; const no = a.closest('doc-claim')?.dataset.no;
-      return h('button', { class: 'nw-askrow ' + st, onclick: () => goToAsk(a) }, h('span', { class: 'dot', 'aria-hidden': 'true' }), h('span', { class: 'k' }, String(i + 1)), h('span', { class: 'q' }, askQ(a, i), h('small', null, [no ? `claim ${no}` : '', words(askPick(a, ans), 9)].filter(Boolean).join(' · '))), h('span', { class: 's' }, st === 'todo' ? 'to answer' : st === 'kept' ? 'as proposed' : 'changed')); })) : null;
+    asks.map((a, i) => { const st = askTodo(a, ans) ? 'todo' : askChanged(a, ans) ? 'changed' : 'kept'; const no = a.closest('doc-claim')?.dataset.no;
+      return h('button', { class: 'nw-askrow ' + st, onclick: () => goToAsk(a) }, h('span', { class: 'dot', 'aria-hidden': 'true' }), h('span', { class: 'k' }, String(i + 1)), h('span', { class: 'q' }, askQ(a, i), h('small', null, [no ? `claim ${no}` : '', st === 'todo' ? '' : words(askPick(a, ans), 9)].filter(Boolean).join(' · '))), h('span', { class: 's' }, st === 'todo' ? 'to answer' : st === 'kept' ? 'as proposed' : 'changed')); })) : null;
   const state = h('span', { class: 'nw-send-state' });
   const liveOn = false, send = null;
   const doCopy = async () => { try { await navigator.clipboard.writeText(r.md); toast('Copied — paste it back to Claude'); } catch { const ta = h('textarea'); ta.value = r.md; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copied'); } [copy, mini].forEach((b) => { b.classList.add('done'); b.textContent = '✓ Copied'; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('done'); b.textContent = b === copy ? 'Copy response' : 'Copy'; }, 1600); }); };
   const copy = h('button', { class: 'nw-btn' + (liveOn ? '' : ' primary'), onclick: doCopy }, 'Copy response');
   const mini = h('button', { class: 'nw-resp-copy', onclick: doCopy }, 'Copy');
   const resp = h('div', { class: 'nw-resp' }, h('div', { class: 'nw-resp-hd' }, h('span', null, 'Response', h('i', null, ' · markdown')), mini), pre);
-  const reset = h('button', { class: 'nw-btn danger', onclick: () => { if (reset.dataset.arm !== '1') { reset.dataset.arm = '1'; reset.textContent = 'Clear everything?'; setTimeout(() => { reset.dataset.arm = ''; reset.textContent = 'Reset'; }, 3000); return; } S.comments = {}; S.drafts = {}; S.strikes = {}; S.seen = {}; writeAnswers(S.rawDefaults); $$('doc-calls').forEach((d) => d._reset?.()); $$('doc-draft, doc-schema').forEach((d) => d._reset?.()); try { localStorage.removeItem(KEY); } catch {} $$('.has-comment').forEach((e) => e.classList.remove('has-comment')); onFormChange(); closeSheet(); toast('Reset'); } }, 'Reset');
+  const reset = h('button', { class: 'nw-btn danger', onclick: () => { if (reset.dataset.arm !== '1') { reset.dataset.arm = '1'; reset.textContent = 'Clear everything?'; setTimeout(() => { reset.dataset.arm = ''; reset.textContent = 'Reset'; }, 3000); return; } S.comments = {}; S.drafts = {}; S.strikes = {}; S.seen = {}; S.picks.clear(); writeAnswers(S.rawDefaults); $$('doc-calls').forEach((d) => d._reset?.()); $$('doc-draft, doc-schema').forEach((d) => d._reset?.()); try { localStorage.removeItem(KEY); } catch {} $$('.has-comment').forEach((e) => e.classList.remove('has-comment')); onFormChange(); closeSheet(); toast('Reset'); } }, 'Reset');
   const sub = [asks.length ? `${asks.length} decision${asks.length === 1 ? '' : 's'}` : '', r.nChanged ? `${r.nChanged} changed` : '', r.nComments ? `${r.nComments} comment${r.nComments === 1 ? '' : 's'}` : '', r.nDrafts ? `${r.nDrafts} edit${r.nDrafts === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
   openSheet('Your response', [list, h('p', { class: 'hint' }, liveOn ? 'This goes to Claude when you press Send.' : 'Copy this and paste it to Claude.'), resp], [reset, state, h('span', { class: 'sp' }), copy, send], { sub, cls: 'resp' });
 }
@@ -1687,11 +1724,17 @@ function refreshChrome() {
   nx.setAttribute('aria-label', nTodo ? `Answer the next decision (${nTodo} remaining)` : 'Answer the next decision');
   const status = $('.nw-dock-status', bar);
   if (status) {
-    const text = asks.length ? `${asks.length - nTodo} / ${asks.length} reviewed` : n ? `${n} feedback item${n === 1 ? '' : 's'}` : 'No feedback yet';
+    const text = asks.length ? `${asks.length - nTodo} / ${asks.length} answered` : n ? `${n} feedback item${n === 1 ? '' : 's'}` : 'No feedback yet';
     if (status.textContent !== text) status.textContent = text;
   }
   asks.forEach((ask, i) => {
-    const ch = askChanged(ask, ans), todo = askTodo(ask, ans);
+    const todo = askTodo(ask, ans), ch = !todo && askChanged(ask, ans);
+    const confirm = $('.confirm-answer', ask);
+    if (confirm) {
+      const names = decisionNames(ask);
+      confirm.hidden = !todo || !names.length || names.some((nm) => !hasValue(ans[nm]));
+      confirm.textContent = askChanged(ask, ans) ? 'Confirm answer' : 'Keep as proposed';
+    }
     const kd = ask.getAttribute('kind') || 'decision';
     ask.dataset.n = `${kd[0].toUpperCase() + kd.slice(1)} ${i + 1} of ${asks.length}`;
     ask.classList.toggle('changed', ch); ask.classList.toggle('todo', todo);
@@ -2418,6 +2461,7 @@ define('doc-ask', (el) => {
   $$('ol.rank', el).forEach((ol) => { let drag = null; $$(':scope > li', ol).forEach((li) => { li.draggable = true; if (!li.dataset.value) li.dataset.value = li.textContent.trim(); li.append(h('button', { title: 'up', onclick: (e) => { e.preventDefault(); li.previousElementSibling && ol.insertBefore(li, li.previousElementSibling); onFormChange(); } }, '↑'), h('button', { title: 'down', onclick: (e) => { e.preventDefault(); li.nextElementSibling && ol.insertBefore(li.nextElementSibling, li); onFormChange(); } }, '↓'), h('span', { class: 'grip' }, '⋮⋮'));
     li.addEventListener('dragstart', () => { drag = li; li.classList.add('dragging'); }); li.addEventListener('dragend', () => { li.classList.remove('dragging'); drag = null; onFormChange(); }); li.addEventListener('dragover', (e) => { e.preventDefault(); if (!drag || drag === li) return; const r = li.getBoundingClientRect(); ol.insertBefore(drag, (e.clientY - r.top) > r.height / 2 ? li.nextSibling : li); }); }); });
   setupOwnAnswer(el);
+  setupConfirmation(el);
   el.addEventListener('input', onFormChange); el.addEventListener('change', onFormChange);
 });
 

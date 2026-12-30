@@ -27,6 +27,34 @@ class InstallerTests(unittest.TestCase):
         result = subprocess.run(['bash', str(self.repo / 'install.sh'), *args], env=self.env, text=True, capture_output=True)
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result
+
+    def test_public_names_select_documented_packages(self):
+        roots = json.loads((self.repo / 'scripts/skill-manifest.json').read_text())['roots']
+        readme = (self.repo / 'README.md').read_text()
+        selections = []
+        packages = set()
+        for root, spec in roots.items():
+            skill = (self.repo / spec['source'] / 'SKILL.md').read_text()
+            public = next(line.removeprefix('name: ') for line in skill.splitlines() if line.startswith('name: '))
+            self.assertIn(f'| `{public}` |', readme)
+            selections.extend(['--skill', public])
+            packages.add(spec.get('package', 'fudge-' + root))
+        self.run_install('-a', 'codex', *selections, '-y')
+        self.assertEqual({p.name for p in self.skills.iterdir()}, packages)
+        for package in ('fudge-ship-auto', 'fudge-retro'):
+            policy = (self.skills / package / 'agents/openai.yaml').read_text()
+            self.assertIn('allow_implicit_invocation: false', policy)
+        self.run_install('remove', '-a', 'codex', '--root', 'fudge:design', '-y')
+        self.assertEqual({p.name for p in self.skills.iterdir()}, packages - {'fudge-design'})
+
+    def test_performance_spelling_and_duplicate_selectors(self):
+        self.run_install('-a', 'codex', '--root', 'fudge:optimize-performance',
+                         '--skill', 'optimize-performance', '--skill', 'fudge-optimise-performance', '-y')
+        self.assertEqual([p.name for p in self.skills.iterdir()], ['fudge-optimise-performance'])
+        self.run_install('remove', '-a', 'codex', '--skill', 'fudge-optimize-performance', '-y')
+        self.assertEqual(list(self.skills.iterdir()), [])
+        self.run_install('-a', 'codex', '--skill', 'fudge:fudge-design', '-y', success=False)
+
     def test_defaults_and_standalone_navigation(self):
         self.run_install('install', '-a', 'codex')
         expected = {'fudge-' + n for n in ['design', 'ship', 'ship-pr', 'ship-auto', 'review', 'setup-project',

@@ -26,7 +26,7 @@ For example, keep an overdue $128 electric bill overdue with its original amount
 
 ## Apply and verify
 
-For project edits, update missing reusable rules at their owner first, then consume them in the scoped UI. Verify that the project guidance points to the rules and the rules point to the implementation. If missing, establish both links per the design-system guide. For critique, return prioritized findings and proposed corrections only. For mock-only work apply refinements inside the deliverable. Avoid product-wide migrations and edits made solely to demonstrate activity.
+For project edits, update missing reusable rules at their owner first, then consume them in the scoped UI. Verify that the project guidance points to the rules and the rules point to the implementation. For missing links follow the design-system guide, including its authorization limits. For critique, return prioritized findings and proposed corrections only. For mock-only work apply refinements inside the deliverable. Avoid product-wide migrations and edits made solely to demonstrate activity.
 
 Render again with matching content and conditions. Compare the affected area and representative consumers of changed shared definitions. Check relevant widths, themes, focus, selection, error and empty states, wrapping, overflow, contrast and the original actions. Use `references/modules/design-qa/guide.md` for deeper inspection. Fix and recheck regressions. Stop when the original issue is resolved or the evidence supports leaving the UI unchanged.
 

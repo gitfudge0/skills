@@ -22,3 +22,7 @@ Bundling rewrites a reference to the package's own primary root to `SKILL.md`; p
 ## Local references
 
 Links to a guide's own resources (for example `references/<file>.md` beside a root's `SKILL.md`, or a module's own `references/`) stay relative to that guide's file, not the package root. Read only the guidance selected for the current task.
+
+## Common guidance
+
+Use `shared/execution.md` for scope, delegation, authority and evidence, `shared/writing.md` for prose and `shared/artifacts.md` before writing artifacts. Bundled dependencies supply guidance only for the selected task. Their presence never expands the request.

@@ -2,26 +2,42 @@
 
 Fourteen public skills cover setup, shipping, design, review, planning, issue tracking and focused specialist workflows. Each installed root bundles its dependency closure and works independently; bundled guidance is loaded only when needed.
 
-| Public skill | Purpose | Internal capabilities |
+## Invoke a skill
+
+Ask for the outcome in plain language or name the public skill explicitly. For example, use `$fudge:design Polish the billing screen` in Codex where available, or `/fudge:design Polish the billing screen` on hosts that expose slash commands with these names. For the standalone risk assessment use `$merge-risk` or `/merge-risk`. Use your host's skill picker if the command spelling differs.
+
+| Public skill | Example request | Scope |
 |---|---|---|
-| `fudge:ship` | Implement, verify, and integrate into the current branch locally | Engineering, verification, PR delivery and review learning, gap analysis, system decomposition, interactive HTML planning, test planning, decision pressure-testing; routes to design, review, setup, ticket |
-| `fudge:ship-pr` | Ship on a fresh branch and raise a PR for human review | Shared shipping workflow; base freshness gate; merge-risk output in PR description |
-| `fudge:ship-auto` | Ship on a fresh branch, raise PR, automatically squash merge into the captured original branch | Shared shipping workflow; required checks and approvals; confirmed merge |
-| `/merge-risk` | Assess integration risk read-only | Evidence gaps, blast radius, rollback and production detection |
-| `fudge:review` | Review a PR or local diff | Findings, re-review, conventions checks |
-| `fudge:design` | Decide how something should work, give it form, and test it | User research, copy, navigation, interaction behavior, accessibility, measurement, visual design, automatic and requested UI polish, design systems, mockups, component builds, design QA, and runnable UI, API, algorithm, or performance experiments |
-| `fudge:setup-project` | Establish project rules and make a project runnable | Conventions setup, audit, amendment, startup readiness, project verification recipes, guidance diagnosis |
-| `fudge:plan` | Create interactive HTML implementation plans | Runtime, block references, and examples; also bundled into ship |
-| `fudge:investigate` | Explain behavior, cause or rationale read-only | Source, history and conditional trace forensics |
-| `fudge:bug-fix` | Reproduce, diagnose and fix a bounded defect | Shared engineering, regression verification and selected delivery |
-| `fudge:optimise-performance` | Improve a measured metric within a budget | Authoritative performance loop and correctness evidence |
-| `fudge:visual-parity` | Preserve appearance or verify matched renderings | Controlled before/after captures, design QA and scoped verification |
-| `fudge:ticket` | Draft, reconcile and update issue-tracker tickets, drafts first | User-facing story splits with platform subtasks, ticket-vs-implementation reconciliation, post-merge comments and transitions; also routed from ship |
-| `fudge:retro` | Learn from a coding session and propose durable improvements | Bounded evidence, cause tracing, ranked proposals; routes application to existing owners |
+| `fudge:ship` | Implement dark mode and commit it locally. | Local feature work and refactoring, gap analysis, technical decisions, test planning, verification and review |
+| `fudge:ship-pr` | Prepare these changes and open a PR for human review. | Base freshness, CI, merge risk and review without merging |
+| `fudge:ship-auto` | Implement this and automatically squash merge the PR when eligible. | Required checks, approvals and confirmed merge into the original branch |
+| `merge-risk` | How risky is it to merge PR 42? | Evidence gaps, blast radius, rollback and production detection |
+| `fudge:review` | Review PR 42 for bugs and missing regression coverage. | Findings, re-review, conventions checks |
+| `fudge:design` | Make a clickable prototype of this checkout flow. | User research, copy, navigation, interaction behavior, accessibility, measurement, visual design, automatic and requested UI polish, design systems, mockups, component builds, design QA, and runnable UI, API, algorithm, or performance experiments |
+| `fudge:setup-project` | Run this repo locally and check readiness. | Conventions setup, audit, amendment, startup readiness, project verification recipes, guidance diagnosis |
+| `fudge:plan` | Plan an authentication migration without changing the code. | Implementation plans, alternatives, open decisions and verification |
+| `fudge:investigate` | Explain why search got slower. | Source, history and conditional trace forensics |
+| `fudge:bug-fix` | Fix the login crash and verify the regression. | Shared engineering, regression verification and selected delivery |
+| `fudge:optimise-performance` | Reduce search latency against this benchmark. | Measured optimization and correctness checks |
+| `fudge:visual-parity` | Compare the old and new checkout screens without editing them. | Controlled before/after captures, design QA and scoped verification |
+| `fudge:ticket` | Draft Jira stories for this feature. | Drafts, subtasks, reconciliation, post-merge comments and transitions |
+| `fudge:retro` | Run a retrospective on this session and propose improvements. | Session evidence, cause tracing and ranked proposals by default |
 
 Invoke `fudge:retro` explicitly to review a current or specified session. It ranks evidence-backed improvements and stops at proposals unless application is requested. Codex invocation metadata disables implicit selection; the same explicit-only rule is stated in the skill for other hosts. Inspired by [Matt Pocock's retro skill](https://github.com/mattpocock/skills/blob/main/skills/engineering/retro/SKILL.md).
 
-Three thin shipping entry points select explicit delivery contracts and load `modules/shipping/guide.md`. The common module is a router with a task-to-guide map: focused engineering and verification modules, native PR delivery guidance, and conditional comprehensive/recovery references. Shared execution remains the single delegation and integration policy. Local shipping captures and integrates into the original branch without pushing. Both PR flows create fresh task branches using repository branch and commit conventions, fetch and integrate base changes immediately before PR creation, and include the `/merge-risk` assessment in the PR description. Both PR flows target the branch checked out at task start. Automatic delivery keeps that captured base, rechecks freshness before squash merging, and respects required approvals and branch protections; queued auto-merge remains pending. Explicit narrower and analysis endpoints remain available. Ship routes focused requests directly to their specialist without asking users to choose. Features and refactoring remain in ship. Specialists retain their analysis, artifact or selected production endpoint and never re-enter the ship router. A narrow request loads only its selected guidance. Asking for button labels does not start a mock workflow; asking what's missing before building can stop at requirements analysis. Rendering a report deck is optional. Mindmap has been removed.
+For bug fixes, performance improvements and visual parity repairs, the standalone fallback is local verification without a commit or push. Explicit instructions, a caller’s delivery contract and applicable project defaults take precedence. For example, “fix the login crash and open a PR” uses the bug-fix workflow under `fudge:ship-pr`. A comparison alone leaves code unchanged.
+
+### Choose a delivery endpoint
+
+The three shipping skills share [one workflow](modules/shipping/guide.md) and [one delegation policy](shared/execution.md).
+
+- `fudge:ship` commits to the current branch and only pushes when requested.
+- `fudge:ship-pr` opens a PR and stops when it is ready for human review.
+- `fudge:ship-auto` squash merges after required checks and approvals. Automatic merging requires an explicit invocation or request. Codex disables implicit selection for this skill, so name it explicitly there. A queued merge is pending until the forge confirms it.
+
+Both PR workflows create a fresh task branch using project conventions, target the branch checked out at task start, integrate base changes before opening the PR and include the `merge-risk` assessment in the description. Automatic delivery also rechecks base freshness before merging.
+
+Ship keeps feature work and refactoring, and routes focused requests to the relevant specialist. A specialist preserves the requested scope and delivery endpoint. Asking for button labels ends with copy. Asking what's missing before building can end with requirements analysis.
 
 ## Artifact design
 
@@ -37,6 +53,7 @@ Requires Python 3.9+ and Bash. Clone this repository, then run:
 ./install.sh
 ./install.sh -a codex -y
 ./install.sh -a claude -a codex --all -y
+./install.sh -a codex --skill fudge:design -y
 ./install.sh -a codex --root ship --copy -y
 ./install.sh -a codex --root ship-pr -y
 ./install.sh -a codex --root ship-auto -y
@@ -48,6 +65,8 @@ Requires Python 3.9+ and Bash. Clone this repository, then run:
 ./install.sh remove -a codex --all -y
 ```
 
+Both `--root` and `--skill` accept a public name (`fudge:design`), package name (`fudge-design`) or short name (`design`) for installation and removal. Omit the chat prefix (`$` or `/`). The name `merge-risk` is the same in all three forms. The installer also accepts `optimize-performance` as an alias for `optimise-performance`. Invoke the installed skill as `fudge:optimise-performance`.
+
 Supported terminals use a four-step keyboard installer: agents → roots → method → review. Use arrows to move, Space to select, Enter to continue, Esc to go back, and q to cancel. Back preserves selections. Narrow or unsupported terminals use numbered choices. Conflicts appear before applying changes. Defaults select all fourteen roots. Supported targets: Claude, Codex, Cursor, OpenCode. Non-interactive installation requires an explicit target (`-a`); it applies without a prompt. `-y` bypasses interactive confirmation. Non-interactive removal requires `-y`.
 
 Each package includes its dependency closure, internal guides, and shared policies. Symlinks point to generated `.fudge-build` packages; copies include an installer ownership marker and can be updated by rerunning the installer.
@@ -58,7 +77,7 @@ Ask `fudge:design` to “extract the taste of this screenshot and show it on a n
 
 ### Migration
 
-Ask `fudge:design` to “polish this dashboard” for focused refinement. Finished visual work also gets a polish pass automatically. Applied edits reuse the project's design system or establish the missing rules, connect components to them, and leave guidance for future agents. Critiques and mock-only requests leave the project untouched.
+Ask `fudge:design` to “polish this dashboard” for focused refinement. Finished visual work also gets a polish pass automatically. Applied edits reuse the project's design system or establish the missing rules, connect components to them, and leave guidance for future agents within the authorized scope. Changes to project instruction pointers require authorization for the specific edit. Critiques and mock-only requests leave the project untouched.
 
 `fudge:design` includes the former `fudge:ux` and `fudge:prototype` workflows. Install `--root design` for each target that used either skill. The installer replaces this checkout’s owned UX and Prototype entries for the selected targets. `--root ux`, `--root prototype`, and their `fudge-` and `--skill` forms select Design.
 
@@ -71,9 +90,9 @@ Installation removes retired entries only when they are owned by this checkout's
 ## Source and package layout
 
 ```text
-fudge-{ship,review,design,setup-project}/SKILL.md
+fudge-{ship,ship-pr,ship-auto,review,design,setup-project}/SKILL.md
 fudge-{investigate,bug-fix,optimise-performance,visual-parity,ticket,retro}/SKILL.md
-merge-risk/SKILL.md            # standalone /merge-risk assessment
+merge-risk/SKILL.md            # standalone merge-risk assessment
 modules/<capability>/guide.md
 plan/SKILL.md                  # standalone public skill, also bundled into ship
 shared/{execution.md,writing.md,artifacts.md,locate.md,working-defaults.md,artifact_path.py}
@@ -81,9 +100,9 @@ shared/report-deck/
 scripts/skill-manifest.json
 ```
 
-`merge-risk` installs under its own name and is invoked with `/merge-risk`. It assesses risk without running tests or changing the PR; it reports missing evidence and does not grant merge approval. Inspired by [Warp’s merge-risk skill](https://github.com/warpdotdev/common-skills/blob/main/.agents/skills/merge-risk/SKILL.md).
+`merge-risk` installs under its own name. It assesses risk without running tests or changing the PR; it reports missing evidence and does not grant merge approval. Inspired by [Warp’s merge-risk skill](https://github.com/warpdotdev/common-skills/blob/main/.agents/skills/merge-risk/SKILL.md).
 
-The manifest declares module ownership, optional source entry filenames, root dependencies, and optional package names. Existing Fudge roots keep their `fudge-` package names; standalone HTML planning installs to `fudge-plan` and is invoked with `/fudge:plan`. HTML planning reuses the standalone `plan/` source as a ship module, including its runtime, block reference, and examples; it is also available as the standalone `fudge-plan` package through `--root plan` or `--skill plan`. Node.js is required to pack HTML plans and reports. Every built root includes byte-identical canonical plan runtime assets in `shared/report-deck/runtime/`, so optional HTML reports work without a plan workflow dependency. `shared/report-deck/guide.md` routes report composition to that UI; the former independent slide styles and runtime are retired. The builder computes a closure with no recursive root copies. An installed package contains:
+The manifest declares module ownership, optional source entry filenames, root dependencies, and optional package names. Existing Fudge roots keep their `fudge-` package names; standalone HTML planning installs to `fudge-plan` and uses the public name `fudge:plan`. HTML planning reuses the standalone `plan/` source as a ship module, including its runtime, block reference, and examples; it is also available as the standalone `fudge-plan` package through `--root plan` or `--skill plan`. Node.js is required to pack HTML plans and reports. Every built root includes byte-identical canonical plan runtime assets in `shared/report-deck/runtime/`, so optional HTML reports work without a plan workflow dependency. `shared/report-deck/guide.md` routes report composition to that UI; the former independent slide styles and runtime are retired. The builder computes a closure with no recursive root copies. An installed package contains:
 
 ```text
 SKILL.md
@@ -119,8 +138,9 @@ Standalone specialist behavior cases and their evidence protocol are in [tests/e
 bash scripts/build-root-skills.sh .fudge-build
 bash scripts/run-evals.sh --validate                      # generate + schema-check, no agent runs
 bash scripts/run-evals.sh --generate-only --root ticket   # write suites only
+bash scripts/run-evals.sh --generate-only --case 'routing-*'  # competing skills
 bash scripts/run-evals.sh --root design --case 'design-polish-*' --runs 1 -- --scaffold --ablation none --allow-tools Bash Edit Write
 bash scripts/run-evals.sh --root ship --case 'correction-*' -- --allow-tools Bash Edit Write --max-cost-usd 5
 ```
 
-`scripts/run-evals.sh` converts `tests/evals/scenarios.json` into one plugin wrapper per selected root under the gitignored `.fudge-evals/<package>/`: a copy of `.fudge-build/<package>` as the plugin's only skill plus `evals/<case>/case.yaml`. The scenario `id` (or `<root>-<index>-<prompt slug>`) is the case name for `--case`; `--root` repeats. Each invariant becomes one LLM grader over the run trace, the fixture description is appended to the agent's system prompt, and cases with a `fixture_id` get a scaffold that prepares the isolated ship or design fixture (it runs only with `--scaffold`). Arguments after `--` go to `claude plugin eval`. Running cases spends model credit (default three runs per case plus a no-plugin baseline arm); `--validate` and `--generate-only` never start an agent. Cases tagged `user-correction` encode lessons from real user corrections, anonymized.
+`scripts/run-evals.sh` converts `tests/evals/scenarios.json` into one plugin wrapper per selected root under the gitignored `.fudge-evals/<package>/`: a copy of `.fudge-build/<package>` as the plugin's only skill plus `evals/<case>/case.yaml`. Routing cases use a separate `.fudge-evals/all-skills/` wrapper containing all public skills so they can compete for each request. Default generation includes both kinds of suite. For routing cases, `--root` filters by expected owner while leaving all skills available. The scenario `id` (or `<root>-<index>-<prompt slug>`) is the case name for `--case`; `--root` repeats. Each invariant becomes one LLM grader over the run trace, the fixture description is appended to the agent's system prompt, and cases with a `fixture_id` get a scaffold that prepares the isolated ship or design fixture (it runs only with `--scaffold`). Arguments after `--` go to `claude plugin eval`. Running cases spends model credit (default three runs per case plus a no-plugin baseline arm); `--validate` and `--generate-only` never start an agent. Cases tagged `user-correction` encode lessons from real user corrections, anonymized.

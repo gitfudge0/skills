@@ -30,7 +30,7 @@ Field notes:
 
 - `pr` is null for local reviews. `subject` records the exact comparison, scope and attribution. Persisted reviews also record a bounded content snapshot including tracked and in-scope untracked files; in-memory reviews may leave snapshot fields null. The snapshot must support old/new comparison after rewritten history. Hash the canonical snapshot. Legacy PR records remain readable; capture their missing snapshot when possible and state any limit.
 - `pr.head` is the SHA this round reviewed. An incremental commit range is valid only with unchanged scope/base and verified ancestry.
-- `ci` value `none` renders as "No CI ran". `unread` (CI mode only, when the token can't read checks) renders as "CI status not read".
+- `none` renders as "No CI ran" only with confirmed absence. `unread` renders as "CI status not read" in any mode, including local reviews without CI evidence.
 - `verdict` and the counts in the verdict line come from open findings with audience `author`. Team findings don't change the verdict. For `subject.kind: local`, any open blocker or should-fix sets `verdict: needs-changes`; otherwise use `no-blocking-findings`. Local reviews never use `mergeable` or `mergeable-after-fixes`. For PRs, severity and the root's CI qualifications govern the verdict.
 - `title`, `cause`, `impact`, and `fix` follow the word caps in SKILL.md. `impact` stays `null` unless the harm isn't visible in the title.
 - `where` lists one or more locations. The first is the main one.

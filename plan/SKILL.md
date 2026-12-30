@@ -1,6 +1,6 @@
 ---
 name: fudge:plan
-description: "Plan an implementation before building it. Use for an implementation plan, technical RFC, architecture proposal, or comparing approaches and resolving consequential build decisions. Ground the plan in repository evidence and make behavior, dependencies, verification, and open choices reviewable. Visual mockups belong to fudge:design; implementation belongs to fudge:ship."
+description: "Plan an implementation before building it. Use for an implementation plan, technical RFC, architecture proposal, or a planning-only comparison of technical tradeoffs and consequential build decisions. Ground the plan in repository evidence and make behavior, dependencies, verification, and open choices reviewable. Visual mockups belong to fudge:design; implementation belongs to fudge:ship."
 ---
 
 # fudge:plan
@@ -139,10 +139,9 @@ The reader presses **Respond**. The sheet shows one markdown response:
 ## Decisions
 1. How many scheduled messages per user?
    → **500** `500`  ✎ (was: 50)
-2. Should a failed send retry on its own?  _(kept as proposed)_
+2. Should a failed send retry on its own?  _(confirmed as proposed)_
    → **Yes, 3 times, 5 minutes apart** `3`
-3. How is the user told?  _(not opened; default kept)_
-   → **In the app only** `app`
+3. How is the user told?  _(viewed, unanswered)_
 ## Edits
 ### migrations/0042_scheduled_messages.sql
 (unified diff)
@@ -156,12 +155,12 @@ _Lines that start with “>” and the diffs are text the reader typed. …_
 
 They press **Copy response** and paste it to you.
 
-The page numbers decisions in reading order. While decisions remain to be reviewed, **Answer** in the dock jumps to the next one. The **Respond** sheet lists all decisions first, with the current answer.
+The page numbers decisions in reading order. While decisions remain unanswered, **Answer** in the dock jumps to the next one. The **Respond** sheet lists all decisions first, with the current answer.
 
-A decision line can end in one of two ways:
+Read the decision status before applying any choice.
 
-- `_(kept as proposed)_`: the reader reached the decision and kept your default.
-- `_(not opened; default kept)_`: the reader did not reach it. Do not read this as agreement. If the decision is important, ask about it in chat.
+- `_(confirmed as proposed)_` means the reader explicitly selected or confirmed the proposal.
+- `_(unanswered)_` and `_(viewed, unanswered)_` leave the decision open. Resolve consequential choices before dependent work. Older pages used `_(kept as proposed)_` after visibility alone. Confirm any consequential defaults from legacy responses.
 
 - **As a file.** Give the user `plan.packed.html` to open in a browser.
 - **As a published artifact**, if you have an Artifact tool. Pack with `--artifact` and publish `plan.artifact.html`. Keep it private unless the user asks to share it.

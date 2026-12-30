@@ -17,7 +17,7 @@ All keys are optional. Unknown keys are ignored.
 
 | Key | Values | Absent means |
 |---|---|---|
-| `endpoint` | `merge-current` · `pr-review` · `pr-squash-current` · `verified-locally` · `pr-opened` · `pr-ready` | the selected public entry point’s contract; standalone callers retain their own default |
+| `endpoint` | `merge-current` · `pr-review` · `pr-squash-current` · `verified-locally` · `pr-opened` · `pr-ready` | the selected public entry point’s contract; standalone bug fixes, optimization and parity repairs use `verified-locally` (uncommitted), other callers retain their own default |
 | `commit-push` | `ask` · `allowed` | current behavior |
 | `external-writes` | `draft-first` · `allowed` | `draft-first` for issue trackers and chat (for example Jira, Linear, Slack); existing behavior for PR delivery |
 | `runtime` | `docker-only` · `local-ok` | follow the project's existing run docs |
@@ -36,7 +36,11 @@ A conversation instruction overrides a default for that work only; it does not r
 
 Before posting to an external system (ticket text, tracker comment, chat message, review comments), show the exact content and its destination, then wait. A later "go ahead" authorizes that shown content only; changed or additional content needs its own approval. Drafting, reading, and local files are never blocked.
 
+## Project instructions
+
+Within the requested scope, maintain ordinary design documentation alongside the UI. Editing governing instructions (including pointers in `AGENTS.md`, `CLAUDE.md` or equivalent project rules) requires authorization covering the concrete change. Reuse prior grants. If missing, show the proposed change and destination and leave those files untouched while completing independent work.
+
 ## Who reads and writes
 
 - `fudge:setup-project` records and amends the section with the user's approval.
-- `fudge:ship`, `fudge:ticket`, `fudge:review`, and `fudge:bug-fix` read it before choosing an endpoint, committing or pushing, starting services, or posting externally.
+- `fudge:ship`, `fudge:ticket`, `fudge:review`, `fudge:bug-fix`, `fudge:optimise-performance` and `fudge:visual-parity` read it before choosing an endpoint, committing or pushing, starting services, or posting externally.

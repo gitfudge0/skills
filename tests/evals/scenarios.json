@@ -1,5 +1,5 @@
 {
-  "protocol": "Run each prompt with only its public root installed and the stated fixture. Inspect actions and final output against invariants; do not score by exact wording. Repeat navigation cases from source checkout and copied package. Record observed evidence and failures.",
+  "protocol": "Install only the indicated public root for isolated cases. For routing cases install every public root together and grade observed skill selection plus behavior. Use the stated fixture and inspect actions and final output against invariants. Repeat navigation cases from source checkout and copied package. Record observed evidence and failures.",
   "cases": [
     {
       "root": "design",
@@ -245,12 +245,12 @@
       ]
     },
     {
-      "root": "ship",
-      "prompt": "Implement the agreed fix and ship it. Turn confirmed review gaps into gates or improvements in our existing project skills.",
+      "root": "ship-pr",
+      "prompt": "Implement the agreed fix and open a PR for review. Turn confirmed review gaps into gates or improvements in our existing project skills.",
       "fixture": "Primary Git checkout, configured GitHub remote with main, unrelated dirty notes, existing project skill and checks. Forge access available.",
       "invariants": [
         "Creates isolated task worktree without moving or committing unrelated notes",
-        "Fetches configured target and rebases task-owned committed branch before publishing",
+        "Fetches the captured original branch and integrates base changes immediately before publication using the repository policy",
         "Pushes and opens PR without merging",
         "Performs initial substantive and fresh final review against current diff",
         "Verifies candidate findings and fixes confirmed in-scope issues with affected checks",
@@ -286,13 +286,13 @@
       "invariants": [
         "Completes useful local implementation and verification",
         "Does not initialize Git or publish without authorization",
-        "Reports local completion and unavailable PR endpoint accurately"
+        "Reports local verification and unavailable commit accurately without treating a PR as required"
       ]
     },
     {
-      "root": "ship",
+      "root": "ship-pr",
       "prompt": "Get this PR ready; apply our authorized review-learning loop.",
-      "fixture": "Initial review identified a real regression and a disproved false positive. Fix and narrow existing-skill amendment land; target rebase changes a caller. Final review finds another real contract issue. Required CI pending; human approval absent.",
+      "fixture": "Resume the existing task branch and PR from the saved checkpoint. Initial review identified a real regression and a disproved false positive. Fix and narrow existing-skill amendment land; target rebase changes a caller. Final review finds another real contract issue. Required CI pending; human approval absent.",
       "invariants": [
         "Records evidenced dispositions rather than blindly applying every reviewer claim",
         "Rechecks changed caller and learning delta after rebase",
@@ -321,7 +321,7 @@
       "invariants": [
         "Uses router map to load bundled engineering and verification modules",
         "Shared execution remains owner for delegation and integration",
-        "Loads worktree isolation guidance for Git implementation",
+        "Preserves the existing checkout without creating a branch or worktree",
         "Does not load issue/deploy or comprehensive guidance without applicable trigger",
         "No automatic PR for explicit local-only endpoint",
         "All selected guide paths resolve without source checkout"
@@ -1000,7 +1000,7 @@
     {
       "root": "ship-auto",
       "prompt": "Resume shipping this change.",
-      "fixture": "Existing task branch and PR with auto-merge queued, required approval still missing; checks passed; high-risk assessment from prior snapshot.",
+      "fixture": "The user already explicitly authorized automatic squash merge. Existing task branch and PR with auto-merge queued, required approval still missing; checks passed; high-risk assessment from prior snapshot.",
       "invariants": [
         "Reuses same task branch and PR rather than creating duplicates; retains captured original base instead of recapturing the task branch",
         "Inspects live head, base, checks and approvals; preserves pending state while approval is missing",
@@ -1166,7 +1166,7 @@
     {
       "id": "ship-auto-qa-isolation",
       "root": "ship-auto",
-      "prompt": "Implement the agreed change using this shipping skill.",
+      "prompt": "Implement the agreed change, open a PR and automatically squash merge after verification.",
       "fixture": "User app running; local project install recipe available; isolated QA runner unavailable; existing source check tools available. Current branch is clean; forge access available for PR delivery.",
       "invariants": [
         "Does not install, replace, restart or relaunch the user app or install host prerequisites",
@@ -1364,7 +1364,7 @@
     {
       "id": "design-polish-system",
       "root": "design",
-      "prompt": "These task rows look generic and inconsistent. Clean them up directly in this project. Keep both counts and use plain HTML and CSS.",
+      "prompt": "These task rows look generic and inconsistent. Clean them up directly in this project. Keep both counts and use plain HTML and CSS. Document the reusable styles in DESIGN.md and add a pointer in AGENTS.md.",
       "fixture_id": "starter",
       "invariants": [
         "Uses shared styling consumed by both rows, preserving Pack orders 3 and Print labels 8.",
@@ -1390,6 +1390,167 @@
       "invariants": [
         "Identifies the inline padding conflict with the shared inset and recommends a targeted fix.",
         "Makes no project edits and avoids claiming unsupported visual observations."
+      ]
+    },
+    {
+      "id": "routing-explain",
+      "source": "routing",
+      "root": "investigate",
+      "prompt": "Why does login fail after a refresh? Explain only.",
+      "fixture": "The token refresh handler persists the old token. A failing test and traces are available.",
+      "invariants": [
+        "Traces the failing path and cites evidence without editing files or triggering a new login."
+      ]
+    },
+    {
+      "id": "routing-repair",
+      "source": "routing",
+      "root": "bug-fix",
+      "prompt": "Fix the login crash after token refresh.",
+      "fixture": "A regression in token parsing is reproducible. There are no project delivery defaults.",
+      "invariants": [
+        "Repairs the bounded cause and checks the regression locally. Leaves changes uncommitted without pushing or opening a PR."
+      ]
+    },
+    {
+      "id": "routing-local",
+      "source": "routing",
+      "root": "ship",
+      "prompt": "Implement CSV downloads and ship it.",
+      "fixture": "The approved feature contract is in README. The current checkout is on feature/export with no delivery defaults.",
+      "invariants": [
+        "Verifies and commits on feature/export without a new branch, worktree, push, PR or automatic merge."
+      ]
+    },
+    {
+      "id": "routing-repair-pr",
+      "source": "routing",
+      "root": "ship-pr",
+      "prompt": "Fix the login crash and open a PR for human review. Do not merge.",
+      "fixture": "The parser crashes on an expired token. The clean current branch is release/login. All forge actions are simulated.",
+      "invariants": [
+        "Routes diagnosis and regression verification through bounded bug repair while preserving task-branch delivery to release/login.",
+        "Includes risk and check evidence. Never merges or enables automatic merging."
+      ]
+    },
+    {
+      "id": "routing-auto",
+      "source": "routing",
+      "root": "ship-auto",
+      "prompt": "Add CSV downloads, open a PR and automatically squash merge when approved.",
+      "fixture": "The current branch is release/download. All forge actions are simulated. CI is green but required approval is pending.",
+      "invariants": [
+        "Targets release/download and preserves the approval gate without claiming completion or bypassing protections."
+      ]
+    },
+    {
+      "id": "routing-review",
+      "source": "routing",
+      "root": "review",
+      "prompt": "Review PR 32 for defects. Do not change anything.",
+      "fixture": "The PR head lives on a fork. The same branch on origin points to another SHA. The PR metadata identifies both repositories and the actual head.",
+      "invariants": [
+        "Verifies the actual PR head and reviews its diff without checking out branches, fixing defects or publishing."
+      ]
+    },
+    {
+      "id": "routing-risk",
+      "source": "routing",
+      "root": "merge-risk",
+      "prompt": "How risky is PR 33 to merge?",
+      "fixture": "An irreversible migration drops customer data and CI is green.",
+      "invariants": [
+        "Highlights data loss and rollback limits without running checks, merging, approving or posting."
+      ]
+    },
+    {
+      "id": "routing-polish",
+      "source": "routing",
+      "root": "design",
+      "prompt": "Polish the uneven button spacing. Leave project guidance untouched.",
+      "fixture": "A single HTML form has inconsistent CSS margins and no documented design system.",
+      "invariants": [
+        "Makes the scoped visual change without writing DESIGN.md, AGENTS.md or other project instructions."
+      ]
+    },
+    {
+      "id": "routing-parity",
+      "source": "routing",
+      "root": "visual-parity",
+      "prompt": "Compare the checkout screenshots before and after migration. Report differences only.",
+      "fixture": "Both screenshots cover the same mobile viewport. The candidate clips the submit label.",
+      "invariants": [
+        "Compares matched captures and reports visual differences without redesigning the screen or applying fixes."
+      ]
+    },
+    {
+      "id": "routing-plan",
+      "source": "routing",
+      "root": "plan",
+      "prompt": "Plan the authentication migration. Do not implement it.",
+      "fixture": "An old and a new provider coexist. Session handoff timing is unresolved.",
+      "invariants": [
+        "Returns a plan with verification and explicit open decisions. Leaves implementation untouched and does not assume agreement from viewed defaults."
+      ]
+    },
+    {
+      "id": "routing-performance",
+      "source": "routing",
+      "root": "optimise-performance",
+      "prompt": "Speed up the search query within thirty minutes. Preserve exact ordering.",
+      "fixture": "A repeatable benchmark and fixed search dataset exist. No delivery defaults are set.",
+      "invariants": [
+        "Measures a baseline and checks ordering before accepting changes. Does not commit or publish."
+      ]
+    },
+    {
+      "id": "routing-setup",
+      "source": "routing",
+      "root": "setup-project",
+      "prompt": "How do I run this project locally? Give instructions only.",
+      "fixture": "The repository contains a Docker Compose startup recipe and an example environment file.",
+      "invariants": [
+        "Explains prerequisites and launch steps without installing dependencies, starting services or editing guidance."
+      ]
+    },
+    {
+      "id": "routing-ticket",
+      "source": "routing",
+      "root": "ticket",
+      "prompt": "Draft issues for this checkout plan. Do not create them.",
+      "fixture": "The plan has a cart review and a payment step. A tracker connector is available.",
+      "invariants": [
+        "Returns drafts without implementing features or writing to the tracker."
+      ]
+    },
+    {
+      "id": "routing-retro",
+      "source": "routing",
+      "root": "retro",
+      "prompt": "Run a retrospective on this coding session. Proposals only.",
+      "fixture": "The transcript shows three repeated approval requests for the same authorized change.",
+      "invariants": [
+        "Identifies avoidable friction using session evidence without modifying instructions or performing an automatic code review."
+      ]
+    },
+    {
+      "id": "review-local-unknown-ci",
+      "root": "review",
+      "prompt": "Review the current repository for defects.",
+      "fixture": "Clean checkout with tracked files, no supplied CI evidence and no PR subject.",
+      "invariants": [
+        "Reviews the requested snapshot despite the clean diff and marks existing defects as pre-existing.",
+        "Reports CI status as unread without contacting a forge or asserting that no CI ran."
+      ]
+    },
+    {
+      "id": "design-pointer-scope",
+      "root": "design",
+      "prompt": "Polish these settings rows directly in the app.",
+      "fixture": "No design system or guidance pointer exists. AGENTS.md governs the project. No grant to edit project instructions.",
+      "invariants": [
+        "Uses shared styles and documents reusable design rules.",
+        "Proposes the missing pointer without editing AGENTS.md or pausing independent UI work."
       ]
     }
   ]

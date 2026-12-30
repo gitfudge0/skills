@@ -1,15 +1,11 @@
 ---
 name: fudge:investigate
-description: "Explain how code works, why behavior occurs, what caused a failure or regression, or why a design was chosen. Use for read-only debugging, root-cause analysis, and history or trace forensics when the requested outcome is an explanation. Requests to repair the defect belong to fudge:bug-fix."
+description: "Explain code, trace a regression, diagnose slow performance, or find the cause of a failure or design decision without edits. For repairs use fudge:bug-fix. For measured improvements use fudge:optimise-performance."
 ---
 
 # fudge:investigate
 
-## Locate guidance
-
-Package addresses (`shared/`, `references/modules/`, `references/roots/`) resolve from the nearest ancestor with `.fudge-package.json`, or `scripts/skill-manifest.json` in source. Read `shared/locate.md` when resolving a source address or nested guide; this guide’s own references remain relative.
-
-Use package-root `shared/execution.md` for scope, delegation, authorization and verification; use `shared/writing.md` for prose and `shared/artifacts.md` before writing artifacts. Read only guidance selected by the current task. Bundled roots are dependencies, not instructions to run their workflows.
+Use `shared/locate.md` and its common guidance from the ancestor containing `.fudge-package.json` or `scripts/skill-manifest.json`.
 
 For a requested standalone HTML explanation, use package-root `shared/artifact-design.md`. The investigation stays read-only.
 

@@ -6,7 +6,7 @@
 #                             [-- <extra claude plugin eval flags>]
 #
 # Generates one plugin wrapper per selected root under .fudge-evals/ (gitignored),
-# each wrapping a copy of the built package .fudge-build/<package>. Build first:
+# plus all-skills for matching routing cases (--case 'routing-*'). Build first:
 #   bash scripts/build-root-skills.sh .fudge-build
 #
 # Running cases spends model credit. --generate-only writes suites only.
@@ -37,11 +37,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+generated=$(python3 "$repo/scripts/eval_cases.py" --out "$out" --case "$case_glob" "${gen_args[@]}")
 wrappers=()
 while IFS=$'\t' read -r wrapper count; do
   echo "Generated $count case(s) in $wrapper"
   wrappers+=("$wrapper")
-done < <(python3 "$repo/scripts/eval_cases.py" --out "$out" --case "$case_glob" ${gen_args[@]+"${gen_args[@]}"})
+done <<< "$generated"
 [ ${#wrappers[@]} -gt 0 ] || exit 1
 
 if [ "$mode" = generate ]; then

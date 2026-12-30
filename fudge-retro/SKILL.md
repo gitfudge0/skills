@@ -5,11 +5,7 @@ description: "Analyze a coding session for workflow friction, causes, and small 
 
 # fudge:retro
 
-## Locate guidance
-
-Package addresses (`shared/`, `references/modules/`, `references/roots/`) resolve from the nearest ancestor with `.fudge-package.json`, or `scripts/skill-manifest.json` in source. Read `shared/locate.md` when resolving a source address or nested guide; this guide's own references remain relative.
-
-Use package-root `shared/execution.md` for scope, delegation, authorization and verification; use `shared/writing.md` for prose and `shared/artifacts.md` before writing artifacts. Read only guidance selected by the current task. Bundled roots are dependencies, not instructions to run their workflows.
+Use `shared/locate.md` and its common guidance from the ancestor containing `.fudge-package.json` or `scripts/skill-manifest.json`.
 
 For a requested standalone HTML retrospective, use package-root `shared/artifact-design.md`.
 

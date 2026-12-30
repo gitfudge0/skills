@@ -1,6 +1,6 @@
 ---
 name: fudge:design
-description: "Shape, review, and build designs from concrete tasks. Use for UI/UX reviews of whether a feature serves its purpose, feature behavior, research, copy, navigation, accessibility, visual design, extracting taste from visual references, designing in a reference’s style, polishing existing UI, design systems, scoped UI components, design QA, or runnable experiments."
+description: "Critique UI/UX, shape behavior, research tasks, write copy, design navigation, improve accessibility, extract or reuse visual styles, polish UI, define design systems, create static mocks or runnable prototypes, test experiments, build scoped components and check design fidelity. Use fudge:ship for full features and fudge:visual-parity for before/after regressions."
 ---
 
 # fudge:design
@@ -36,7 +36,7 @@ Use feature review for a broad UI/UX critique of an existing or proposed design,
 
 Before creating or refining UI, discover the applicable system with `references/modules/design-system/guide.md`. For an existing UI polish request, go straight to refinement. Infer this route from intent even without the word “polish”. Preserve settled UX and skip unrelated exploration. Apply requested edits to an editable target, including the reusable foundations they need. Respect critique-only, proposal, screenshot and mock boundaries.
 
-For applied project UI work, check the handoff to the next agent before finishing. When no system exists, even for a small UI, establish shared styles, use them in the UI, write the reusable rules in `DESIGN.md` and link them from `AGENTS.md` (or existing equivalents). Verify the files and references on disk. A chat explanation alone leaves future work without guidance. Respect explicit file limits and report any deferred handoff.
+For applied UI work, follow the design-system guide’s documentation and authorization rules. Verify the handoff on disk and report deferred changes. Respect explicit file limits.
 
 For every finished screen, component, high-fidelity mock or visual prototype, run `references/modules/visual-polish/guide.md` on the rendered candidate before delivery, even when polish was implicit. Reuse that inspection as the visual refinement step below. Skip this for research, rough wireframes, copy alone and nonvisual experiments.
 

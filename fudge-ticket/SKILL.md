@@ -1,15 +1,11 @@
 ---
 name: fudge:ticket
-description: "Draft, split, reconcile, or update issue-tracker tickets and acceptance criteria from plans, mocks, conversations, or implemented changes. Use for Jira, GitHub Issues, Linear, post-merge status updates, or replies to ticket comments; provide paste-ready drafts when tracker access is unavailable. Implementing a ticket belongs to fudge:ship."
+description: "Draft, split or reconcile Jira, GitHub Issues and Linear tickets. Draft replies and acceptance criteria, publish authorized updates or transition tickets after merge. Use fudge:ship to implement a ticket."
 ---
 
 # fudge:ticket
 
-## Locate guidance
-
-Package addresses (`shared/`, `references/modules/`, `references/roots/`) resolve from the nearest ancestor with `.fudge-package.json`, or `scripts/skill-manifest.json` in source. Read `shared/locate.md` when resolving a source address or nested guide; this guide’s own references remain relative.
-
-Use package-root `shared/execution.md` for scope, delegation, authorization and verification; use `shared/writing.md` for prose and `shared/artifacts.md` before writing artifacts. Read only guidance selected by the current task. Bundled roots are dependencies, not instructions to run their workflows.
+Use `shared/locate.md` and its common guidance from the ancestor containing `.fudge-package.json` or `scripts/skill-manifest.json`.
 
 Use package-root `shared/artifact-design.md` for a requested standalone HTML ticket brief. Tracker bodies and paste-ready drafts keep their required formats.
 

@@ -26,6 +26,12 @@ RETIRED = set(ALIASES) | {'mindmap', 'write'}
 LEGACY = {'html-plan': 'plan', 'fudge-html-plan': 'plan'}
 AGENTS = {'claude': '.claude/skills', 'codex': '.codex/skills', 'cursor': '.cursor/skills', 'opencode': '.config/opencode/skills'}
 
+def normalize_selector(name):
+    """Accept a public name, package name or short selector before legacy migration."""
+    name = name.removeprefix('fudge:') if name.startswith('fudge:') else name.removeprefix('fudge-')
+    # A spelling variant is not a retired package eligible for cleanup.
+    return 'optimise-performance' if name == 'optimize-performance' else name
+
 def owned(path):
     if path.name not in set(PACKAGES.values()) | set(LEGACY) | {'fudge-' + name for name in RETIRED}:
         return False
@@ -79,7 +85,7 @@ def main():
     parser.add_argument('command', nargs='?', choices=['install', 'list', 'remove'], default='install')
     parser.add_argument('-a', '--agent', action='append', choices=AGENTS, default=[])
     parser.add_argument('--root', action='append', default=[], help=', '.join(ROOTS) + ' (previous root names are accepted as migration aliases)')
-    parser.add_argument('--skill', action='append', default=[], help='public skill or legacy name; legacy modules select their owning root')
+    parser.add_argument('--skill', action='append', default=[], help='like --root, accepts public, package or short names (fudge:design, fudge-design, design); legacy modules select their owning root')
     parser.add_argument('--all', action='store_true', help='select all public roots; remove all owned entries')
     parser.add_argument('--no-roots', action='store_true', help='legacy flag, accepted only with --skill')
     parser.add_argument('--copy', action='store_true')
@@ -92,7 +98,7 @@ def main():
     roots = []
     exact_removals = set()
     for name in args.root + args.skill:
-        name = name.removeprefix('fudge-')
+        name = normalize_selector(name)
         if name in {'mindmap', 'write'}:
             raise ValueError(f'{name} has been removed; it has no replacement public skill')
         if args.command == 'remove' and name in FORMER_DESIGN_SKILLS:

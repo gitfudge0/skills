@@ -1,6 +1,6 @@
 ---
 name: fudge:setup-project
-description: "Set up or run an existing project locally, install its prerequisites, troubleshoot startup, or operate branch/worktree environments and containers. Also use to establish or amend project coding rules, audit convention drift, maintain verification recipes, or diagnose ineffective project guidance. Product feature implementation belongs to fudge:ship."
+description: "Run a project, install prerequisites, troubleshoot startup or operate containers and worktree environments. Also use for project conventions, rule audits and amendments, verification recipes and recurring guidance failures. Features belong to fudge:ship."
 ---
 
 # fudge:setup-project
@@ -38,7 +38,7 @@ Before creating or amending authoritative rules, show the exact rule table or am
 
 For recurring, demonstrated mistakes, consider a deterministic check or tool that catches the actual failure instead of accumulating repeated prose. This adapts a selected idea from Cursor’s [poteto-mode](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md). Prefer an existing harness; justify a new check by recurrence, consequence, and maintenance cost, and avoid brittle checks that merely match wording. Propose only proportionate changes within scope, validate the check against the failure and a valid case, and preserve the rule and tooling authorization boundaries above and below.
 
-Tooling configs and instruction-file pointers require authorization for their concrete changes; reuse prior authorization rather than asking again. Use `AGENTS.md` for Codex or `CLAUDE.md` for Claude, respecting existing host instructions. Do not assume creating rules authorizes a commit, push, or deployment.
+For instruction-file pointers follow `shared/working-defaults.md` under Project instructions. Tooling configs also require authorization for their concrete changes. Reuse prior grants. Use `AGENTS.md` for Codex or `CLAUDE.md` for Claude, respecting existing host instructions. Do not assume creating rules authorizes a commit, push, or deployment.
 
 ## Working defaults
 

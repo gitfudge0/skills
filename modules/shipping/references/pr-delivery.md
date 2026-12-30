@@ -36,10 +36,12 @@ Routine dependency setup for source checks and builds is authorized in a task-ow
 
 ## Worktree isolation
 
+Apply these steps only to PR work requiring a linked worktree. A verified task-owned checkout can also provide isolation.
+
 1. Inspect the checkout root, `git rev-parse --git-dir --git-common-dir` and `git worktree list --porcelain`; compare resolved paths (a `.git` file alone does not prove a linked worktree).
 2. Record root, branch/HEAD, dirty state and task ownership.
 3. Reuse an existing task-owned linked worktree (verify its branch and changes); never nest or duplicate one.
-4. Otherwise, from the primary checkout, create a collision-free task branch and worktree per [coordination](#worktree-and-worker-coordination), honoring stronger host or project rules. Record its starting SHA and location.
+4. Otherwise, from the primary checkout, create a collision-free task branch and worktree with `git worktree add`, honoring stronger host or project rules. Record its starting SHA and location.
 
 Protect existing work:
 
@@ -51,23 +53,7 @@ Protect existing work:
 
 ### Worktree and worker coordination
 
-| Role | Owns |
-|---|---|
-| Coordinator (user-facing agent) | Scope, user decisions, launching and observing work, reviewing the integrated diff, rerunning required checks itself before reporting success |
-| Main implementation worker (one per task worktree) | Implementation, subtask coordination, integration |
-
-Coordinator check runs do not transfer ownership. A worker that loads ship keeps its assigned role and does not launch another main worker. A worker's claim or task status never establishes success.
-
-**Mechanism.** Create the task worktree with `git worktree add` and run the host's own subagent there as main worker; implement directly if subagents are unavailable. Record the worktree path, branch and base SHA. Roles, endpoint, publishing, verification and cleanup rules do not change when work runs directly.
-
-**Worker prompt** (self-contained UTF-8, written outside worker-owned paths):
-
-- Role, scope, acceptance conditions, owned and off-limits paths, integration duty, preserving others' edits.
-- Settled decisions, governing instructions, relevant ship guidance, base SHA, target branch, endpoint with its publishing and cleanup limits.
-- Delegation allowance: total concurrency and lane ownership; each extra writing worker gets its own worktree and session via the same mechanism. Read-only subagents may investigate or review; respect host limits and avoid needless recursion.
-- Required checks, raw evidence and revisions to return, blockers to report, and the return path (the subagent's final report).
-
-**During the run.** Follow `shared/execution.md` (decomposition, dependency order, one writer per worktree, collect every worker's terminal result). The coordinator keeps consequential decisions and reruns build, test, lint and other required checks on the integrated state. After a failed or ambiguous operation, inspect state before retrying.
+Git isolation does not require a worker. Follow package-root `shared/execution.md` for delegation, ownership, evidence reuse and coordinator checks. For delegated PR work include the checkout, base SHA, branch, delivery limits and cleanup responsibility in the brief. A worker loading ship retains its assigned role. The coordinator checks the integrated diff and inspects state before retrying failed or ambiguous operations.
 
 ## Restack check
 

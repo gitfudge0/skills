@@ -18,7 +18,8 @@ Do this before choosing depth. Preserve the caller’s delivery contract when ro
 | Request | Route |
 |---|---|
 | Question or explanation ("what does X do", "what happens if…") | `references/roots/investigate/guide.md`; no ship run |
-| Review a PR or diff | `fudge:review`, else `references/roots/review/guide.md` standalone mode; no ship run |
+| Assess merge readiness or rollout risk | `references/roots/merge-risk/guide.md` only, no merge |
+| Review a PR, diff or supplied files | `fudge:review`, else `references/roots/review/guide.md` standalone mode; no ship run |
 | Issue-tracker work | `references/roots/ticket/guide.md`; no ship run |
 | Run locally, manual testing, containers, a one-off task | `references/roots/setup-project/guide.md` run readiness; no ship run |
 | Rebase or restack only | [Restack check](references/pr-delivery.md#restack-check) as its own endpoint |
@@ -37,11 +38,12 @@ The caller must supply a delivery contract before implementation. Public entry p
 | `pr-squash-current` (`fudge:ship-auto`) | Fresh task branch, PR against the captured original branch, automatic squash merge after required checks and approvals; finish only on confirmed merge. |
 | Explicit narrower endpoint | Analysis only, verified locally, or PR opened when requested; report its actual completion conditions. |
 
-- Invoking a PR entry point authorizes scoped commits, push and PR creation. Explicitly invoking the auto entry point (or explicitly requesting automatic merging) also authorizes squash merging that PR into the captured original branch, without another confirmation. Stronger host/repository safeguards still apply. Neither authorizes release/deploy, unrelated writes, or history rewriting. All shipping contracts retain the [shipping verification isolation](references/pr-delivery.md#shipping-verification-isolation) boundary: no implicit local app or host prerequisite installation; application checks use isolated QA apps or CI. Carry it through setup and verification routing.
+- Local ship authorizes scoped commits unless explicitly excluded. Invoking a PR entry point authorizes scoped commits, push and PR creation. Explicitly invoking the auto entry point (or explicitly requesting automatic merging) also authorizes squash merging that PR into the captured original branch, without another confirmation. Stronger host/repository safeguards still apply. Neither authorizes release/deploy, unrelated writes, or history rewriting. All shipping contracts retain the [shipping verification isolation](references/pr-delivery.md#shipping-verification-isolation) boundary: no implicit local app or host prerequisite installation; application checks use isolated QA apps or CI. Carry it through setup and verification routing.
+- Before production edits read [PR delivery](references/pr-delivery.md) for the selected Git contract and verification isolation. Resume the captured task and base on retries.
 - Capture the original checkout, branch and HEAD. For PR contracts, create the task branch before implementation; for `merge-current`, work directly in the captured checkout and branch without creating a task branch or worktree. Follow repository branch naming, commit conventions and PR templates.
 - Missing Git, remote, credentials, the captured remote base or forge required by the selected endpoint never authorizes initializing, publishing or changing the target. Report the precise unavailable endpoint; never silently fall back to another delivery mode.
 - Issue tracking is separate opt-in; a linked issue is not permission to update it.
-- Read [delivery](references/pr-delivery.md) before branch integration, Git isolation or a PR endpoint. Release/deploy requires separate explicit selection under [external operations](references/external-workflows.md).
+- Release/deploy requires separate explicit selection under [external operations](references/external-workflows.md).
 
 | Depth | Fits |
 |---|---|
@@ -113,7 +115,7 @@ Every implementation starts with discovery under `references/modules/engineering
 ## 5. Routine path
 
 1. **Frame** acceptance conditions, contracts, approach and the smallest-version line under engineering. Resolve only material uncertainty and consequential rule conflicts. For PR work, capture and fetch the selected base before branching; for an existing task branch, use the [restack check](references/pr-delivery.md#restack-check). `merge-current` works directly on the captured branch without task branch or worktree creation and must not rewrite its history.
-2. **Implement.** For a worktree task the coordinator reuses a task-owned worktree or creates one, then starts or resumes one main worker there per [worktree coordination](references/pr-delivery.md#worktree-and-worker-coordination): native `git worktree add` plus the host's subagent (or direct implementation without subagents). The coordinator owns scope, decisions and independent verification; the worker owns implementation and integration and may delegate within agreed concurrency. A worker loading this skill keeps its role. Non-worktree tasks follow `shared/execution.md`. Authorized edits preserve unrelated user edits in the same file; removing new work never authorizes deleting pre-existing files.
+2. **Implement.** For PR work follow [worktree coordination](references/pr-delivery.md#worktree-and-worker-coordination). Apply `shared/execution.md` for delegation, integration and verification in every checkout. Preserve unrelated edits, including within shared files.
 3. **Verify** acceptance and plausible regressions under verification, in Docker when `runtime: docker-only` is set. Add automated coverage only for a meaningful failure mode with a suitable harness, or on request; several UI steps alone do not need a new end-to-end suite.
 4. **Review and finish.** Read the final diff for correctness, contracts, scope and stray changes; fix and recheck. For either PR contract, run the [review loop](references/pr-delivery.md#review-fix-and-learn) through a fresh final review. Reach the endpoint, [clean up](references/pr-delivery.md#clean-up-after-the-pr-endpoint) task-created resources, and report changes, evidence and gaps.
 

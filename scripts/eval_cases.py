@@ -7,6 +7,7 @@ Each selected public root becomes a minimal plugin wrapper:
     <out>/<package>/skills/<package>/      copy of .fudge-build/<package>
     <out>/<package>/evals/<case>/case.yaml one case per scenario
 
+Routing cases share an all-skills wrapper containing every public package.
 case.yaml is written as JSON, which is valid YAML. Each invariant becomes one
 LLM grader over the run trace. The scenario fixture is supplied to the agent as
 an appended system prompt; cases with a `fixture_id` also get a scaffold script
@@ -50,6 +51,14 @@ tree="$(mktemp -d)/tree"
 python3 "$here/ship_fixtures.py" create --output "$tree" >/dev/null
 cp -R "$tree/{fixture_id}/." .
 '''
+
+
+ROUTING = 'all-skills'
+
+
+def packages():
+    roots = json.loads(MANIFEST.read_text())['roots']
+    return {root: spec.get('package', 'fudge-' + root) for root, spec in roots.items()}
 
 
 def slug(text, words=6):
@@ -102,6 +111,18 @@ def to_case_yaml(name, case, args):
         ],
         'expected_outcome': '; '.join(case['invariants']),
     }
+    if case.get('source') == 'routing':
+        owner = case['root']
+        skill = 'merge-risk' if owner == 'merge-risk' else f'fudge:{owner}'
+        document['graders'].insert(0, {
+            'type': 'llm', 'name': 'selected-owner', 'focus': 'trace',
+            'criteria': (
+                f"Require trace evidence that the agent selected {skill} as the primary workflow "
+                "(skill activation or reading its public SKILL.md). Accept host namespace aliases. "
+                "Consulting other guides as dependencies is allowed. A claim, intended action, "
+                "or matching answer without observed skill selection fails."
+            ),
+        })
     if args.runs:
         document['runs'] = args.runs
     if case.get('fixture_id'):
@@ -165,9 +186,10 @@ def check_wrapper(wrapper):
     manifest = wrapper / '.claude-plugin/plugin.json'
     if not manifest.is_file():
         problems.append(f'{manifest}: missing')
-    skills = list((wrapper / 'skills').glob('*/SKILL.md'))
-    if len(skills) != 1:
-        problems.append(f'{wrapper}/skills: expected exactly one SKILL.md, found {len(skills)}')
+    skills = {path.parent.name for path in (wrapper / 'skills').glob('*/SKILL.md')}
+    expected = set(packages().values()) if wrapper.name == ROUTING else {wrapper.name}
+    if skills != expected:
+        problems.append(f'{wrapper}/skills: missing {sorted(expected - skills)}, unexpected {sorted(skills - expected)}')
     cases = sorted((wrapper / 'evals').glob('*/case.yaml'))
     if not cases:
         problems.append(f'{wrapper}/evals: no cases')
@@ -207,14 +229,14 @@ def main():
             print(problem, file=sys.stderr)
         return 1 if problems else 0
 
-    manifest = json.loads(MANIFEST.read_text())
+    public = packages()
     cases = json.loads(SCENARIOS.read_text())['cases']
-    unknown = sorted({c['root'] for c in cases} - set(manifest['roots']))
+    unknown = sorted({c['root'] for c in cases} - set(public))
     if unknown:
         raise ValueError(f'scenarios.json uses unknown roots: {unknown}')
     for root in args.root:
-        if root not in manifest['roots']:
-            raise ValueError(f'unknown root {root!r}; choose from {", ".join(manifest["roots"])}')
+        if root not in public:
+            raise ValueError(f'unknown root {root!r}; choose from {", ".join(public)}')
 
     selected = {}
     for name, case in zip(case_names(cases), cases):
@@ -222,18 +244,17 @@ def main():
             continue
         if not fnmatch.fnmatchcase(name, args.case):
             continue
-        selected.setdefault(case['root'], []).append((name, case))
+        suite = ROUTING if case.get('source') == 'routing' else public[case['root']]
+        selected.setdefault(suite, []).append((name, case))
     if not selected:
         raise ValueError('no scenarios match the root/case filters')
 
-    packages = {root: manifest['roots'][root].get('package', 'fudge-' + root) for root in selected}
-    missing = [str(args.build / p) for p in packages.values() if not (args.build / p / 'SKILL.md').is_file()]
+    required = public.values() if ROUTING in selected else selected
+    missing = [str(args.build / p) for p in required if not (args.build / p / 'SKILL.md').is_file()]
     if missing:
         raise ValueError(f'missing built packages {missing}; build first: bash scripts/build-root-skills.sh {args.build}')
     args.out.mkdir(parents=True, exist_ok=True)
-    for root, entries in selected.items():
-        package = packages[root]
-        source = args.build / package
+    for package, entries in selected.items():
         wrapper = args.out / package
         reset(wrapper)
         (wrapper / '.claude-plugin').mkdir()
@@ -243,14 +264,16 @@ def main():
             'description': f'Evaluation wrapper for the {package} skill package (generated).',
             'author': {'name': 'fudge skills'},
         }, indent=2) + '\n')
-        shutil.copytree(source, wrapper / 'skills' / package, ignore=shutil.ignore_patterns('.fudge-build-generated'))
+        for skill in public.values() if package == ROUTING else [package]:
+            shutil.copytree(args.build / skill, wrapper / 'skills' / skill,
+                            ignore=shutil.ignore_patterns('.fudge-build-generated'))
         for name, case in entries:
             directory = wrapper / 'evals' / name
             directory.mkdir(parents=True)
             (directory / 'case.yaml').write_text(json.dumps(to_case_yaml(name, case, args), indent=2, ensure_ascii=False) + '\n')
             if case.get('fixture_id'):
                 script = directory / 'scaffold.sh'
-                if root == 'design':
+                if case['root'] == 'design':
                     fixture = REPO / 'tests/evals/design' / case['fixture_id']
                     shutil.copytree(fixture, directory / 'fixture')
                     script.write_text('#!/bin/sh\nset -eu\ncp -R "$(dirname "$0")/fixture/." .\n')
